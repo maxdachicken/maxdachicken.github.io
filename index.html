@@ -228,7 +228,8 @@
   #wpop .title > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #wpop .btns { flex: none; }
   #wpclose { width: 24px !important; height: 20px !important; font-size: 15px !important; line-height: 17px !important; font-weight: bold; }
-  #wpop video { display: block; width: 100%; max-height: calc(100vh - var(--bar-h) - 140px); object-fit: contain; background: #000; }
+  #wpop video, #wpimg { display: block; width: 100%; max-height: calc(100vh - var(--bar-h) - 140px); object-fit: contain; background: #000; }
+  #wpop [hidden] { display: none !important; }
   .wpfoot { display: flex; gap: 6px; padding: 6px; align-items: center; }
   #wpclaim {
     flex: 1; padding: 8px; font-weight: bold; font-size: 15px; font-family: "Comic Sans MS", cursive; cursor: pointer; color: #000;
@@ -427,6 +428,7 @@
 <div id="wpop">
   <div class="title"><span>⚠ CONGRATULATIONS!!! U ARE A WINNER ⚠</span><div class="btns"><span id="wpclose" title="close">×</span></div></div>
   <video id="wpvid" loop playsinline></video>
+  <img id="wpimg" alt="" hidden>
   <div class="wpfoot"><button id="wpclaim">💰 CLAIM NOW!!! 💰</button></div>
   <div id="wpmsg"></div>
 </div>
@@ -729,7 +731,20 @@
     { video: 'popups/free-bitcoin.mp4', title: '⚠ CONGRATULATIONS!!! U ARE A WINNER ⚠', button: '💰 CLAIM NOW!!! 💰',
       replies: ['lol gotcha 🐔', 'ERROR: wallet too broke', 'nice try bestie ✧', 'processing... jk 💀'] },
     { video: 'popups/error-404-crt-loop.mp4', title: '⚠ ERROR 404: REALITY NOT FOUND ⚠', button: '🌐 ESCAPE NOW!!! 🌐',
-      replies: ['escape.exe has stopped working', 'ur already in the matrix bestie 💾', 'loading... 99%... jk 💀', 'reality.dll not found 🐔'] }
+      replies: ['escape.exe has stopped working', 'ur already in the matrix bestie 💾', 'loading... 99%... jk 💀', 'reality.dll not found 🐔'] },
+    // picture popups use image: instead of video:
+    { image: 'popups/bsod-park.webp', title: '⚠ PROCESS_INITIALIZATION_FAILED ⚠', button: '🔄 RESTART REALITY 🔄',
+      replies: ['restarting... the sky is still blue :(', 'press F8 for safe mode lol', 'error persists. go touch grass 🌳', 'reality.sys crashed again 💀'] },
+    { image: 'popups/paradise.webp', title: '✧ paradise.exe is ready :3 ✧', button: '☁️ ENTER PARADISE ☁️',
+      replies: ['paradise is full rn, try again later', 'u need 3 more clouds to enter ☁️', 'access denied :3', 'loading heaven... 0%'] },
+    { image: 'popups/cloud-door.png', title: '🚪 dont u wonder whats inside? 🚪', button: '🚪 OPEN THE DOOR 🚪',
+      replies: ['the door is locked 🔒', 'u hear something knocking back...', 'it\'s just more clouds lol ☁️', 'some doors should stay closed 👁️'] },
+    { image: 'popups/are-u-an-angel.png', title: '👼 ARE U AN ANGEL? 👼', button: '😇 YES I AM 😇',
+      replies: ['the deep space pilots agree ✧', 'u r beautiful ♡', 'welcome back to the moons of vega', 'halo.exe installed successfully 😇'] },
+    { image: 'popups/seen-this-angel.webp', title: '⚠ MISSING: HAVE U SEEN THIS ANGEL? ⚠', button: '👁️ REPORT SIGHTING 👁️',
+      replies: ['Error: Fail', 'report sent to nowhere 📡', 'the angel has seen u too 👁️', 'Error: Fail (x47)'] },
+    { image: 'popups/where-is-god.webp', title: '🙏 prayer.exe is not responding 🙏', button: '🙏 PRAY HARDER 🙏',
+      replies: ['ur call is important to us. please hold ☎️', 'god is offline rn 💤', 'prayer sent ✓ (no reply)', 'try turning it off and on again'] }
   ];
   let curAd = ads[0];
   // shuffle-bag: every popup shows once (in random order) before any repeats, never the same one twice in a row
@@ -745,6 +760,7 @@
   const AD_FIRST = [20, 45];   // first ad shows up between 20 and 45 seconds after opening the site
   const AD_EVERY = [60, 150];  // after closing one, the next comes between 60 and 150 seconds later
   const adSound = new Audio('popups/' + encodeURIComponent('Windows XP Error Sound.mp3')); // plays once when an ad pops up
+  const adImg = document.getElementById('wpimg');
   const adBox = document.getElementById('wpop'), adVid = document.getElementById('wpvid'), adMsg = document.getElementById('wpmsg');
   let musicVol = null;
   const rand = ([a, b]) => (a + Math.random() * (b - a)) * 1000;
@@ -760,7 +776,9 @@
   function showAd() {
     if (!setAds.checked || adBox.classList.contains('on') || sd.classList.contains('on')) return scheduleAd(AD_EVERY);
     curAd = nextAd();
-    adVid.src = curAd.video;
+    const isImg = !!curAd.image;
+    adVid.hidden = isImg; adImg.hidden = !isImg;
+    if (isImg) adImg.src = curAd.image; else adVid.src = curAd.video;
     adBox.querySelector('.title > span').textContent = curAd.title;
     document.getElementById('wpclaim').textContent = curAd.button;
     adMsg.textContent = '';
@@ -771,6 +789,7 @@
     adBox.style.top = Math.random() * Math.max(0, innerHeight - 44 - h) + 'px';
     fitAd(); setTimeout(fitAd, 300); setTimeout(fitAd, 1200);
     // turn the music down while the ad plays
+    if (isImg) return; // pictures have no sound, so the music keeps playing normally
     musicVol = audio.volume; audio.volume = musicVol * 0.2;
     adVid.muted = false;
     adVid.play().catch(() => { adVid.muted = true; adVid.play().catch(() => {}); });
@@ -784,6 +803,7 @@
     if (r.left > maxLeft) adBox.style.left = Math.max(0, maxLeft) + 'px';
   }
   adVid.addEventListener('loadedmetadata', fitAd);
+  adImg.addEventListener('load', fitAd);
   addEventListener('resize', fitAd);
 
   function closeAd() {
