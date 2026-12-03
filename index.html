@@ -240,6 +240,9 @@
   #wsec .title { background: linear-gradient(90deg, #1a1aff, #4d4dff); cursor: move; gap: 6px; }
   #wsec .title > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #wsecbox { position: relative; }
+  #wsecimg { transition: opacity 1s; }
+  #wsecimg.dark { opacity: 0; }
+  .goarrow { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M16 2 L30 18 H21 V30 H11 V18 H2 Z' fill='white' stroke='black' stroke-width='2'/%3E%3C/svg%3E") 16 2, pointer !important; }
   #wsecimg { display: block; width: 100%; max-height: calc(100vh - var(--bar-h) - 80px); object-fit: contain; }
   #wkey { position: absolute; left: 51%; top: 70.5%; transform: translate(-50%, -50%) rotate(-30deg); font-size: 34px; cursor: grab; touch-action: none; user-select: none;
     filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px #fff200); animation: keyglow 1.2s ease-in-out infinite alternate; z-index: 2; }
@@ -830,7 +833,7 @@
 
   function closeAd() {
     adBox.classList.remove('on');
-    doorUnlocked = false; adImg.style.cursor = ''; // the secret door locks again
+    doorUnlocked = false; adImg.classList.remove('goarrow'); // the secret door locks again
     adVid.pause(); adVid.removeAttribute('src'); adVid.load();
     if (musicVol !== null) { audio.volume = musicVol; musicVol = null; }
     scheduleAd(AD_EVERY);
@@ -857,14 +860,14 @@
   const DOOR = { x1: 363, y1: 237, x2: 478, y2: 388 }; // the black door in cloud-door.png (pixels)
   let doorUnlocked = false;
   const isDoorAd = () => adBox.classList.contains('on') && curAd.image === 'popups/cloud-door.png';
-  function overDoor(x, y) { // is screen point (x, y) on the door? (works out where the picture really sits inside its box)
-    if (!isDoorAd()) return false;
-    const r = adImg.getBoundingClientRect(), nw = adImg.naturalWidth, nh = adImg.naturalHeight;
+  function hit(img, box, x, y) { // is screen point (x, y) inside box (picture pixels)? (works out where the picture really sits inside its frame)
+    const r = img.getBoundingClientRect(), nw = img.naturalWidth, nh = img.naturalHeight;
     if (!nw) return false;
     const k = Math.min(r.width / nw, r.height / nh), ox = r.left + (r.width - nw * k) / 2, oy = r.top + (r.height - nh * k) / 2;
     const px = (x - ox) / k, py = (y - oy) / k;
-    return px >= DOOR.x1 && px <= DOOR.x2 && py >= DOOR.y1 && py <= DOOR.y2;
+    return px >= box.x1 && px <= box.x2 && py >= box.y1 && py <= box.y2;
   }
+  const overDoor = (x, y) => isDoorAd() && hit(adImg, DOOR, x, y);
   function openSecret(img, title, withKey) {
     secImg.src = img; sec.querySelector('.title > span').textContent = title;
     key.hidden = !withKey;
@@ -879,7 +882,7 @@
     e.preventDefault();
     if (!doorUnlocked) openSecret('popups/goodbye.webp', "✧ it's time to say goodbye. ✧", true);
   });
-  document.getElementById('wsecclose').onclick = () => sec.classList.remove('on');
+  document.getElementById('wsecclose').onclick = () => { sec.classList.remove('on'); steps.pause(); };
   sec.querySelector('.title').addEventListener('pointerdown', e => {
     if (e.target.closest('.btns')) return;
     const ox = e.clientX - sec.offsetLeft, oy = e.clientY - sec.offsetTop;
@@ -905,11 +908,32 @@
     addEventListener('pointermove', place); addEventListener('pointerup', up);
   });
   // once unlocked, the door can be clicked
-  adImg.addEventListener('mousemove', e => { adImg.style.cursor = doorUnlocked && overDoor(e.clientX, e.clientY) ? 'pointer' : ''; });
+  adImg.addEventListener('mousemove', e => { adImg.classList.toggle('goarrow', doorUnlocked && overDoor(e.clientX, e.clientY)); });
   adImg.addEventListener('click', e => {
     if (!doorUnlocked || !overDoor(e.clientX, e.clientY)) return;
     openSecret('popups/room.webp', '🚪 ...you went inside 🚪', false);
     adMsg.textContent = 'the door closes behind u';
+  });
+  // inside the room: the door at the end of the hallway leads to the next room (with footsteps)
+  const ROOM_DOOR = { x1: 662, y1: 276, x2: 768, y2: 488 }; // in room.webp (pixels)
+  const steps = new Audio('popups/footsteps.mp3');
+  let walking = false;
+  const atRoomDoor = e => !walking && secImg.src.endsWith('popups/room.webp') && hit(secImg, ROOM_DOOR, e.clientX, e.clientY);
+  secImg.addEventListener('mousemove', e => secImg.classList.toggle('goarrow', atRoomDoor(e)));
+  secImg.addEventListener('mouseleave', () => secImg.classList.remove('goarrow'));
+  secImg.addEventListener('click', e => {
+    if (!atRoomDoor(e)) return;
+    walking = true; secImg.classList.remove('goarrow');
+    steps.currentTime = 0; steps.play().catch(() => {});
+    secImg.classList.add('dark'); // fade to black while walking down the hallway
+    const arrive = () => {
+      steps.removeEventListener('ended', arrive); clearTimeout(t);
+      secImg.src = 'popups/bedroom.webp';
+      sec.querySelector('.title > span').textContent = '🛏️ ...this isnt ur room 🛏️';
+      secImg.classList.remove('dark'); walking = false;
+    };
+    steps.addEventListener('ended', arrive);
+    const t = setTimeout(arrive, 8000); // just in case the sound can't play
   });
 
   // ---- online database (Supabase) for the shared signature wall + real visitor counter ----
