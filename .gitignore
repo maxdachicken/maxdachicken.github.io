@@ -1,0 +1,5 @@
+# songs stay on this computer only (online the site plays them from YouTube)
+Music/
+# local-only files
+index-backup.html
+.claude/

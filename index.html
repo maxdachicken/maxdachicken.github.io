@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>✧ MaxTheChicken ✧</title>
+<style>
+  /* ====== EASY TO CHANGE: main colors ====== */
+  :root {
+    --pink: #ff2bd6;
+    --mint: #39ff14;
+    --blue: #00f0ff;
+    --yellow: #fff200;
+    --win-title: linear-gradient(90deg, #ff2bd6, #7a00ff, #00f0ff);
+    --win-bg: #111122;
+    --bar-h: 40px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    font-family: Tahoma, Verdana, "MS Sans Serif", sans-serif;
+    font-size: 13px; color: #eee; background: #000; user-select: none;
+    cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><text y="18" font-size="18">⭐</text></svg>') 4 4, auto;
+  }
+  input, .chat, .body p, .body li { user-select: text; }
+
+  /* wallpaper */
+  #bgvid { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; pointer-events: none; }
+  #dim { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 1; pointer-events: none; }
+
+  .sparkle { position: fixed; pointer-events: none; z-index: 99999; font-size: 14px; animation: fall 900ms forwards; }
+  @keyframes fall { to { transform: translateY(30px) scale(.3); opacity: 0; } }
+
+  /* the desktop surface */
+  #desk { position: fixed; inset: 0 0 var(--bar-h) 0; z-index: 2; }
+
+  /* big name in the middle of the wallpaper */
+  .wallname { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; width: 90%; }
+  h1 {
+    margin: 0; font-family: "Comic Sans MS", "Comic Sans", cursive; font-size: clamp(34px, 7vw, 80px);
+    color: #fff; letter-spacing: 2px;
+    text-shadow: 0 0 6px #fff, 0 0 14px var(--pink), 0 0 28px var(--pink), 0 0 48px var(--blue);
+    animation: bob 3s ease-in-out infinite, flicker 4s infinite;
+  }
+  @keyframes bob { 50% { transform: translateY(-6px) rotate(-1deg); } }
+  @keyframes flicker { 0%,19%,22%,62%,64%,100% { opacity: 1; } 20%,63% { opacity: .55; } }
+  .wallname p { display: inline-block; background: rgba(0,0,0,.75); padding: 4px 12px; border-radius: 4px; font-size: 15px; margin: 10px 0; }
+  .rainbow {
+    background: linear-gradient(90deg, red, orange, yellow, lime, cyan, violet, red);
+    background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shine 3s linear infinite; font-weight: bold;
+  }
+  @keyframes shine { to { background-position: 200% center; } }
+  .divider { font-size: 16px; display: flex; justify-content: center; align-items: center; gap: 8px; }
+  .coin { width: 30px; height: 30px; border-radius: 50%; filter: drop-shadow(0 0 6px rgba(255,255,255,.6)); animation: coinspin 3s linear infinite; }
+  .coin:nth-of-type(2n) { animation-delay: -1.5s; }
+  @keyframes coinspin { 0%,60% { transform: rotateY(0); } 100% { transform: rotateY(360deg); } }
+
+  /* desktop icons */
+  .icons { position: absolute; top: 12px; left: 10px; bottom: 10px; display: flex; flex-direction: column; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+  .icon { width: 84px; padding: 6px 2px; text-align: center; border: 1px dashed transparent; cursor: pointer; }
+  .icon .pic { font-size: 34px; height: 44px; display: grid; place-items: center; filter: drop-shadow(0 0 6px rgba(255,255,255,.5)); }
+  .icon .pic img { width: 40px; height: 40px; border: 1px solid var(--blue); background: linear-gradient(135deg, #ff2bd6, #fff200, #00f0ff, #7a00ff); }
+  .icon span { display: inline-block; margin-top: 3px; padding: 1px 4px; color: #fff; text-shadow: 1px 1px 2px #000, 0 0 4px #000; font-size: 12px; line-height: 1.2; }
+  .icon.sel { border-color: var(--blue); background: rgba(0, 240, 255, .15); }
+  .icon.sel span { background: var(--pink); text-shadow: none; }
+
+  /* windows */
+  .win {
+    position: absolute; display: none; flex-direction: column;
+    width: 340px; max-width: calc(100vw - 16px); max-height: calc(100% - 10px);
+    background: var(--win-bg); border: 2px solid var(--pink);
+    box-shadow: 0 0 8px var(--pink), 0 0 22px rgba(0, 240, 255, .45);
+  }
+  .win.open { display: flex; }
+  .win.minimized { display: none; }
+  .win[data-color=blue] { border-color: var(--blue); box-shadow: 0 0 8px var(--blue), 0 0 22px rgba(255, 43, 214, .45); }
+  .win[data-color=mint] { border-color: var(--mint); box-shadow: 0 0 8px var(--mint), 0 0 22px rgba(255, 242, 0, .35); }
+  .win.max { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; max-width: none; max-height: none; }
+  .win:not(.active) .title { filter: saturate(.35) brightness(.8); }
+  .title {
+    background: var(--win-title); color: #fff; font-weight: bold; padding: 3px 4px 3px 6px;
+    display: flex; justify-content: space-between; align-items: center; cursor: move; flex: none;
+  }
+  .btns span {
+    display: inline-block; width: 18px; height: 16px; margin-left: 2px; background: #000; color: #fff;
+    font-size: 11px; line-height: 14px; text-align: center; border: 1px solid #fff; cursor: pointer;
+  }
+  .btns span:hover { background: var(--pink); }
+  .body { padding: 10px; background: rgba(5, 5, 20, .9); margin: 3px; border: 1px solid #333; overflow: auto; flex: 1; }
+
+  h2 { font-family: "Comic Sans MS", cursive; color: var(--yellow); margin: 0 0 6px; font-size: 18px; text-shadow: 0 0 6px var(--yellow), 0 0 14px var(--pink); }
+  b { color: var(--blue); }
+  .sol {
+    background: linear-gradient(90deg, #9945ff, #43b4ca, #14f195);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    text-shadow: none; filter: drop-shadow(0 0 5px rgba(153, 69, 255, .7));
+  }
+  ul { margin: 4px 0; padding-left: 20px; }
+  li::marker { content: "★ "; color: var(--pink); }
+
+  .pfp {
+    width: 110px; height: 110px; float: left; margin: 0 10px 6px 0;
+    border: 2px solid var(--blue); box-shadow: 0 0 10px var(--blue); overflow: hidden;
+    background: linear-gradient(135deg, #ff2bd6, #ff8a00, #fff200, #39ff14, #00f0ff, #7a00ff, #ff2bd6);
+    background-size: 400% 400%; animation: rainbowbg 6s linear infinite;
+  }
+  @keyframes rainbowbg { to { background-position: 400% 400%; } }
+  .pfp img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  /* music player */
+  .player { background: #1a1a2e; color: var(--mint); font-family: "Courier New", monospace; padding: 8px; }
+  .lcd { background: #000; border: 2px inset #555; padding: 6px; margin-bottom: 6px; overflow: hidden; white-space: nowrap; }
+  .lcd span { display: inline-block; animation: scroll 10s linear infinite; padding-left: 100%; }
+  @keyframes scroll { to { transform: translateX(-100%); } }
+  .eq { display: flex; gap: 3px; height: 40px; align-items: flex-end; margin-bottom: 6px; }
+  .eq i { flex: 1; height: 30%; background: linear-gradient(to top, var(--mint), yellow, #ff3fb4); animation: eq 800ms infinite alternate ease-in-out; }
+  .eq.paused i { animation-play-state: paused; }
+  @keyframes eq { from { height: 10%; } to { height: 100%; } }
+  .controls { display: flex; align-items: center; gap: 3px; margin-bottom: 4px; }
+  .controls button { background: #000; color: var(--blue); border: 1px solid var(--blue); box-shadow: 0 0 6px var(--blue); font-size: 12px; padding: 2px 8px; cursor: pointer; }
+  .volbox { margin-left: auto; display: flex; align-items: center; gap: 4px; font-size: 12px; }
+  .controls input[type=range] { accent-color: var(--pink); cursor: pointer; }
+  #vol { width: 90px; }
+  #prog { width: 100%; accent-color: var(--mint); }
+  .playlist { margin-top: 6px; font-size: 12px; max-height: 120px; overflow-y: auto; scrollbar-color: var(--pink) #000; }
+  .win.max .playlist { max-height: none; }
+  .playlist div { padding: 2px 4px; cursor: pointer; }
+  .playlist div.on { background: var(--pink); color: #000; }
+
+  /* chat */
+  .chat { height: 130px; overflow-y: auto; background: #000; color: var(--mint); font-family: "Courier New", monospace; padding: 6px; font-size: 12px; border: 1px solid #333; }
+  .chat b { color: var(--pink); }
+  .chatin { display: flex; gap: 4px; margin-top: 6px; }
+  .chatin input { flex: 1; font-family: inherit; background: #000; color: #fff; border: 1px solid var(--pink); padding: 3px; }
+  .chatin button { background: #000; color: var(--pink); border: 1px solid var(--pink); box-shadow: 0 0 6px var(--pink); cursor: pointer; }
+
+  /* badges */
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .blinkie { width: 88px; height: 31px; display: grid; place-items: center; font-size: 10px; font-weight: bold; border: 1px solid #000; color: #fff; text-align: center; line-height: 1.1; }
+  .b1 { background: linear-gradient(#ff5fc8, #a0007a); animation: blink 1s steps(2) infinite; }
+  .b2 { background: linear-gradient(#7a5cff, #2b0080); }
+  .b3 { background: linear-gradient(#3fe0a0, #006b45); }
+  .b4 { background: linear-gradient(#ffd23f, #b37400); color: #000; }
+  .b5 { background: #000; color: var(--mint); animation: blink 1.4s steps(2) infinite; }
+  .b6 { background: linear-gradient(90deg, red, orange, yellow, lime, cyan, violet); color: #000; }
+  @keyframes blink { 50% { filter: brightness(1.6) hue-rotate(40deg); } }
+
+  a { color: var(--mint); font-weight: bold; text-shadow: 0 0 6px var(--mint); }
+  a:hover { color: var(--pink); text-shadow: 0 0 8px var(--pink); text-decoration: wavy underline; }
+
+  /* taskbar */
+  #taskbar {
+    position: fixed; left: 0; right: 0; bottom: 0; height: var(--bar-h); z-index: 9000;
+    background: rgba(10, 0, 25, .92); border-top: 2px solid var(--pink); box-shadow: 0 -2px 14px rgba(255, 43, 214, .5);
+    display: flex; align-items: center; gap: 6px; padding: 0 6px;
+  }
+  #startbtn {
+    height: 30px; padding: 0 14px; font-weight: bold; font-family: "Comic Sans MS", cursive; font-size: 15px; color: #000; cursor: pointer;
+    background: linear-gradient(90deg, #ff2bd6, #fff200, #39ff14, #00f0ff); border: 2px outset #fff; flex: none;
+  }
+  #startbtn.on { border-style: inset; }
+  #tasks { display: flex; gap: 4px; flex: 1; overflow: hidden; }
+  .task {
+    max-width: 160px; min-width: 0; height: 28px; padding: 0 8px; background: #000; color: #fff; border: 1px solid var(--blue);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; font-family: inherit; font-size: 12px;
+  }
+  .task.active { background: var(--blue); color: #000; font-weight: bold; }
+  .tray { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border: 1px inset #555; background: #000; flex: none; }
+  .tmarquee { width: 220px; overflow: hidden; white-space: nowrap; color: var(--mint); font-family: "Courier New", monospace; font-size: 12px; }
+  .tmarquee span { display: inline-block; padding-left: 100%; animation: scroll 16s linear infinite; }
+  .counter { display: inline-flex; gap: 1px; }
+  .counter span { background: #000; color: var(--mint); font-family: "Courier New", monospace; font-weight: bold; font-size: 11px; padding: 0 3px; border: 1px solid var(--mint); }
+  #clock { color: #fff; font-size: 12px; min-width: 60px; text-align: right; }
+
+  /* start menu */
+  #startmenu {
+    position: fixed; left: 4px; bottom: calc(var(--bar-h) + 2px); width: 250px; z-index: 9500; display: none;
+    background: var(--win-bg); border: 2px solid var(--pink); box-shadow: 0 0 16px var(--pink);
+  }
+  #startmenu.open { display: flex; }
+  .smside { width: 34px; background: linear-gradient(0deg, #ff2bd6, #7a00ff); writing-mode: vertical-rl; transform: rotate(180deg); color: #fff; font-weight: bold; font-family: "Comic Sans MS", cursive; font-size: 16px; padding: 8px 6px; }
+  .smside .sol { filter: none; }
+  .smlist { flex: 1; padding: 4px 0; }
+  .smitem { padding: 7px 10px; display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  .smitem:hover { background: var(--pink); color: #000; }
+  .smsep { height: 1px; background: #444; margin: 4px 6px; }
+
+  /* shutdown screen */
+  #shutdown { position: fixed; inset: 0; z-index: 99990; background: #000; display: none; place-items: center; text-align: center; color: #ffa500; font-size: 22px; font-family: "Courier New", monospace; cursor: pointer; }
+  #shutdown.on { display: grid; }
+  #shutdown small { display: block; color: #666; font-size: 13px; margin-top: 12px; }
+
+  /* signature wall */
+  .sigform { margin-bottom: 10px; }
+  .sigform label { display: block; margin-bottom: 4px; }
+  #sig-pad { display: block; width: 100%; background: #000; border: 1px dashed var(--mint); touch-action: none; cursor: crosshair; }
+  .sigtools { display: flex; gap: 6px; align-items: center; margin: 5px 0; }
+  .pen { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #000; cursor: pointer; }
+  .pen.on { outline: 2px solid #fff; }
+  #sig-clear { margin-left: auto; background: #000; color: #fff; border: 1px solid #fff; cursor: pointer; }
+  #sig-err { color: var(--yellow); min-height: 1em; font-size: 12px; }
+  #wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; border-top: 1px solid #333; padding-top: 8px; max-height: 260px; overflow-y: auto; }
+  .win.max #wall { max-height: none; }
+  .sig { background: #000; border: 1px solid #444; padding: 5px; }
+  .sig:nth-child(3n+1) { border-color: var(--pink); } .sig:nth-child(3n+2) { border-color: var(--blue); } .sig:nth-child(3n) { border-color: var(--mint); }
+  .sig img { width: 100%; display: block; }
+  .sig .who { font-weight: bold; color: var(--yellow); }
+  .sig .when { color: #777; font-size: 10px; }
+  .sig .note { font-size: 12px; word-wrap: break-word; }
+
+  .setting { display: flex; align-items: center; gap: 8px; padding: 6px 4px; font-size: 14px; cursor: pointer; }
+  .setting input { width: 18px; height: 18px; accent-color: var(--pink); cursor: pointer; }
+
+  /* popup ads */
+  #ad {
+    position: fixed; z-index: 8800; width: 360px; max-width: calc(100vw - 16px); display: none;
+    background: var(--win-bg); border: 3px solid var(--yellow);
+    animation: adglow .5s steps(2) infinite;
+  }
+  #ad.on { display: block; animation: adpop .35s ease-out, adglow .5s steps(2) infinite; }
+  @keyframes adpop { from { transform: scale(.2) rotate(-8deg); opacity: 0; } }
+  @keyframes adglow { 0% { box-shadow: 0 0 18px var(--yellow); } 50% { box-shadow: 0 0 18px var(--pink); border-color: var(--pink); } }
+  #ad .title { background: linear-gradient(90deg, #ff0000, #ff8a00, #ff0000); background-size: 200%; animation: shine 1s linear infinite; cursor: move; }
+  #ad video { display: block; width: 100%; max-height: 60vh; object-fit: contain; background: #000; }
+  .adfoot { display: flex; gap: 6px; padding: 6px; align-items: center; }
+  #adclaim {
+    flex: 1; padding: 8px; font-weight: bold; font-size: 15px; font-family: "Comic Sans MS", cursive; cursor: pointer; color: #000;
+    background: linear-gradient(90deg, #39ff14, #fff200); border: 2px outset #fff; animation: blink .6s steps(2) infinite;
+  }
+  #admsg { color: var(--yellow); font-weight: bold; text-align: center; padding: 0 6px 6px; min-height: 1em; }
+
+  @media (max-width: 600px) {
+    .tmarquee, .counter { display: none; }
+    .win { left: 8px !important; }
+  }
+</style>
+</head>
+<body>
+
+<video id="bgvid" src="stars.mp4" autoplay muted loop playsinline></video>
+<div id="dim"></div>
+
+<div id="desk">
+
+  <div class="wallname">
+    <h1>★ MaxTheChicken ★</h1>
+    <p><span class="rainbow">~*~ [a short line about you goes here] ~*~</span></p>
+    <div class="divider"><img class="coin" src="btc.webp" alt=""><span>⭐</span><img class="coin" src="eth.webp" alt=""><span>⭐</span><img class="coin" src="sol.png" alt=""><span>⭐</span><img class="coin" src="ltc.svg" alt=""><span>⭐</span><img class="coin" src="xmr.png" alt=""></div>
+  </div>
+
+  <!-- DESKTOP ICONS: data-open = id of the window it opens -->
+  <div class="icons">
+    <div class="icon" data-open="w-about"><div class="pic"><img src="pfp.gif" alt=""></div><span>about_me.txt</span></div>
+    <div class="icon" data-open="w-music"><div class="pic">🎵</div><span>StarAmp</span></div>
+    <div class="icon" data-open="w-interests"><div class="pic">📁</div><span>my_interests</span></div>
+    <div class="icon" data-open="w-favs"><div class="pic">⭐</div><span>favorites.dat</span></div>
+    <div class="icon" data-open="w-chat"><div class="pic">💬</div><span>StarChat IM</span></div>
+    <div class="icon" data-open="w-links"><div class="pic">🔗</div><span>links_n_stuff</span></div>
+    <div class="icon" data-open="w-wall"><div class="pic">✍️</div><span>signature_wall</span></div>
+    <div class="icon" data-open="w-settings"><div class="pic">⚙️</div><span>Settings</span></div>
+    <div class="icon" data-open="w-trash"><div class="pic">🗑️</div><span>Recycle Bin</span></div>
+  </div>
+
+  <!-- WINDOWS: data-x / data-y = where it first appears (% of screen), data-start = open on load -->
+
+  <section class="win" id="w-about" data-x="14" data-y="6" data-start>
+    <div class="title"><span>♡ about_me.txt</span><div class="btns"><span data-act="min">_</span><span data-act="max">□</span><span data-act="close">×</span></div></div>
+    <div class="body">
+      <div class="pfp"><img src="pfp.gif" alt="MaxTheChicken"></div>
+      <h2>hiii!! i'm <span class="sol">MaxTheChicken</span></h2>
+      <p>[Write a few sentences about yourself here. Where you're from, what you're into, what makes you, you.]</p>
+      <p style="clear:both"><b>mood:</b> ⚡ glowing ⚡<br><b>currently:</b> making this website</p>
+    </div>
+  </section>
+
+  <section class="win" id="w-music" data-color="blue" data-x="66" data-y="6" data-start>
+    <div class="title"><span>♫ StarAmp v2.0</span><div class="btns"><span data-act="min">_</span><span data-act="max">□</span><span data-act="close">×</span></div></div>
+    <div class="body player">
+      <div class="lcd"><span id="nowplaying"></span></div>
+      <div class="eq paused" id="eq"></div>
+      <div class="controls">
+        <button id="prev">⏮</button><button id="play">▶</button><button id="next">⏭</button>
+        <label class="volbox">🔊 <input type="range" id="vol" min="0" max="1" step="0.01"></label>
+      </div>
+      <div class="controls"><input type="range" id="prog" min="0" max="1" step="0.001" value="0" title="seek"></div>
+      <div class="playlist" id="playlist"></div>
+    </div>
+  </section>
+
+  <section class="win" id="w-interests" data-color="mint" data-x="20" data-y="14">
+    <div class="title"><span>✿ my_interests.exe</span><div class="btns"><span data-act="min">_</span><span data-act="max">□</span><span data-act="close">×</span></div></div>
+    <div class="body">
+      <h2>things i ♡</h2>
+      <ul>
+        <li>[Hobby #1]</li>
+        <li>[Hobby #2]</li>
+        <li>[Hobby #3]</li>
+        <li>[Favorite game / show]</li>
+        <li>[Something random u love]</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="win" id="w-favs" data-x="26" data-y="20">
+    <div class="title"><span>⭐ favorites.dat</span><div class="btns"><span data-act="min">_</span><span data-act="max">□</span><span data-act="close">×</span></div></div>
+    <div class="body">
+      <h2>top 3 everything</h2>
+      <p><b>🎵 music:</b> [artist], [artist], [artist]</p>
+      <p><b>🎮 games:</b> [game], [game], [game]</p>
+      <p><b>📺 shows:</b> [show], [show], [show]</p>
+      <p><b>🍓 food:</b> [food], [food], [food]</p>
+    </div>
+  </section>
+
+  <section class="win" id="w-chat" data-color="blue" data-x="62" data-y="52" data-start>
+    <div class="title"><span>💬 StarChat IM</span><div class="btns"><span data-act="min">_</span><span data-act="max">□</span><span data-act="close">×</span></div></div>
+    <div class="body">
+      <div class="chat" id="chat">
+        <div><b>~chicken_bot~:</b> welcome 2 the chat!! ✧</div>
+        <div><b>~chicken_bot~:</b> type something below ♡</div>
+      </div>
+      <div class="chatin"><input id="msg" placeholder="say hi..." maxlength="120"><button id="send">send</button></div>
+    </div>
+  </section>
+
+  <section class="win" id="w-links" data-color="mint" data-x="32" data-y="26">
+    <div class="title"><span>🔗 links_n_stuff</span><div class="btns"><span data-act="min">_</span><span data-act="max">□</span><span data-act="close">×</span></div></div>
+    <div class="body">
+      <h2>find me @</h2>
+      <p>✧ <a href="#">[link 1]</a> ✧ <a href="#">[link 2]</a> ✧ <a href="#">[link 3]</a> ✧</p>
+      <div class="badges">
+        <div class="blinkie b1">♡ CUTE<br>VIBES ONLY ♡</div>
+        <div class="blinkie b2">★ STAR<br>CHILD ★</div>
+        <div class="blinkie b3">I ♡<br>MY PC</div>
+        <div class="blinkie b4">HTML IS<br>MY THING</div>
+        <div class="blinkie b5">&gt; online_</div>
+        <div class="blinkie b6">RAINBOWS!!</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="win" id="w-wall" data-color="mint" data-x="30" data-y="8" style="width:420px">
+    <div class="title"><span>✍️ signature_wall</span><div class="btns"><span data-act="min">_</span><span data-act="max">□</span><span data-act="close">×</span></div></div>
+    <div class="body">
+      <h2>sign my wall!!</h2>
+
+      <!-- step 1: name -->
+      <div id="sig-step1" class="sigform">
+        <label>what's ur name? ✧</label>
+        <div class="chatin"><input id="sig-name" placeholder="ur name..." maxlength="24"><button id="sig-next">next ➜</button></div>
+      </div>
+
+      <!-- step 2: draw signature + message -->
+      <div id="sig-step2" class="sigform" hidden>
+        <label>ok <span id="sig-who" class="sol"></span>, draw ur signature below:</label>
+        <canvas id="sig-pad" width="380" height="130"></canvas>
+        <div class="sigtools">
+          <span class="pen" data-c="#ff2bd6" style="background:#ff2bd6"></span>
+          <span class="pen" data-c="#00f0ff" style="background:#00f0ff"></span>
+          <span class="pen" data-c="#39ff14" style="background:#39ff14"></span>
+          <span class="pen" data-c="#fff200" style="background:#fff200"></span>
+          <span class="pen" data-c="#ffffff" style="background:#ffffff"></span>
+          <button id="sig-clear">clear</button>
+        </div>
+        <div class="chatin"><input id="sig-msg" placeholder="leave a msg (optional)..." maxlength="80"><button id="sig-save">sign it ✍️</button></div>
+        <div id="sig-err"></div>
+      </div>
+
+      <div id="wall"></div>
+    </div>
+  </section>
+
+  <section class="win" id="w-settings" data-color="blue" data-x="36" data-y="18" style="width:300px">
+    <div class="title"><span>⚙️ Settings</span><div class="btns"><span data-act="min">_</span><span data-act="max">□</span><span data-act="close">×</span></div></div>
+    <div class="body">
+      <h2>settings</h2>
+      <label class="setting"><input type="checkbox" id="set-ads"> 💰 popup ads + sound</label>
+    </div>
+  </section>
+
+  <section class="win" id="w-trash" data-x="40" data-y="34" style="width:280px">
+    <div class="title"><span>🗑️ Recycle Bin</span><div class="btns"><span data-act="min">_</span><span data-act="max">□</span><span data-act="close">×</span></div></div>
+    <div class="body">
+      <h2>it's empty...</h2>
+      <p>just like my wallet after the last dip 📉</p>
+    </div>
+  </section>
+
+</div>
+
+<!-- START MENU -->
+<div id="startmenu">
+  <div class="smside">★ <span class="sol">MaxTheChicken</span> OS</div>
+  <div class="smlist">
+    <div class="smitem" data-open="w-about">♡ About Me</div>
+    <div class="smitem" data-open="w-music">🎵 StarAmp</div>
+    <div class="smitem" data-open="w-interests">📁 My Interests</div>
+    <div class="smitem" data-open="w-favs">⭐ Favorites</div>
+    <div class="smitem" data-open="w-chat">💬 StarChat IM</div>
+    <div class="smitem" data-open="w-links">🔗 Links</div>
+    <div class="smitem" data-open="w-wall">✍️ Signature Wall</div>
+    <div class="smitem" data-open="w-settings">⚙️ Settings</div>
+    <div class="smsep"></div>
+    <div class="smitem" id="shutbtn">⏻ Shut Down...</div>
+  </div>
+</div>
+
+<!-- TASKBAR -->
+<div id="taskbar">
+  <button id="startbtn">★ start</button>
+  <div id="tasks"></div>
+  <div class="tray">
+    <div class="tmarquee"><span>★ welcome 2 the neon zone!!! ★ turn ur brightness UP ★ say hi in the chat ★</span></div>
+    <div class="counter" id="counter" title="visitors"></div>
+    <div id="clock"></div>
+  </div>
+</div>
+
+<!-- POPUP AD (shows up at random times) -->
+<div id="ad">
+  <div class="title"><span>⚠ CONGRATULATIONS!!! U ARE A WINNER ⚠</span><div class="btns"><span id="adclose" title="close">×</span></div></div>
+  <video id="advid" loop playsinline></video>
+  <div class="adfoot"><button id="adclaim">💰 CLAIM NOW!!! 💰</button></div>
+  <div id="admsg"></div>
+</div>
+
+<div id="shutdown">It's now safe to turn off<br>your computer. ★<small>(click anywhere to turn it back on)</small></div>
+
+<script>
+  // ---- sparkle cursor trail ----
+  let last = 0;
+  document.addEventListener('mousemove', e => {
+    if (Date.now() - last < 50) return;
+    last = Date.now();
+    const sp = document.createElement('span');
+    sp.className = 'sparkle';
+    sp.textContent = ['✨', '⭐', '💜', '🌈', '💫'][Math.floor(Math.random() * 5)];
+    sp.style.left = e.clientX + 'px';
+    sp.style.top = e.clientY + 'px';
+    document.body.appendChild(sp);
+    setTimeout(() => sp.remove(), 900);
+  });
+
+  // ---- window manager ----
+  const desk = document.getElementById('desk');
+  const tasks = document.getElementById('tasks');
+  let z = 10;
+  const taskBtn = {};
+
+  function focusWin(win) {
+    document.querySelectorAll('.win.active').forEach(w => w.classList.remove('active'));
+    document.querySelectorAll('.task.active').forEach(t => t.classList.remove('active'));
+    win.classList.add('active');
+    win.style.zIndex = ++z;
+    if (taskBtn[win.id]) taskBtn[win.id].classList.add('active');
+  }
+  function openWin(id) {
+    const win = document.getElementById(id);
+    if (!win.classList.contains('open')) {
+      win.classList.add('open');
+      const t = document.createElement('button');
+      t.className = 'task';
+      t.textContent = win.querySelector('.title span').textContent;
+      t.onclick = () => {
+        if (win.classList.contains('minimized')) { win.classList.remove('minimized'); focusWin(win); }
+        else if (win.classList.contains('active')) { win.classList.add('minimized'); win.classList.remove('active'); t.classList.remove('active'); }
+        else focusWin(win);
+      };
+      tasks.appendChild(t);
+      taskBtn[id] = t;
+    }
+    win.classList.remove('minimized');
+    focusWin(win);
+  }
+  function closeWin(win) {
+    win.classList.remove('open', 'active', 'minimized', 'max');
+    if (taskBtn[win.id]) { taskBtn[win.id].remove(); delete taskBtn[win.id]; }
+  }
+
+  document.querySelectorAll('.win').forEach(win => {
+    // starting position
+    win.style.left = Math.min(win.dataset.x / 100 * innerWidth, innerWidth - 350) + 'px';
+    win.style.top = (win.dataset.y / 100 * desk.clientHeight) + 'px';
+
+    win.addEventListener('pointerdown', () => focusWin(win));
+    win.querySelectorAll('[data-act]').forEach(b => b.onclick = e => {
+      e.stopPropagation();
+      const act = b.dataset.act;
+      if (act === 'close') closeWin(win);
+      if (act === 'min') { win.classList.add('minimized'); win.classList.remove('active'); taskBtn[win.id]?.classList.remove('active'); }
+      if (act === 'max') win.classList.toggle('max');
+    });
+
+    // dragging by the title bar
+    const bar = win.querySelector('.title');
+    bar.addEventListener('dblclick', () => win.classList.toggle('max'));
+    bar.addEventListener('pointerdown', e => {
+      if (e.target.closest('.btns') || win.classList.contains('max')) return;
+      const ox = e.clientX - win.offsetLeft, oy = e.clientY - win.offsetTop;
+      const move = ev => {
+        const x = Math.max(-win.offsetWidth + 60, Math.min(ev.clientX - ox, innerWidth - 60));
+        const y = Math.max(0, Math.min(ev.clientY - oy, desk.clientHeight - 24));
+        win.style.left = x + 'px';
+        win.style.top = y + 'px';
+      };
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+      addEventListener('pointermove', move);
+      addEventListener('pointerup', up);
+    });
+  });
+
+  // desktop icons: click to select, double-click to open (single tap on phones)
+  const touch = matchMedia('(pointer: coarse)').matches;
+  document.querySelectorAll('.icon').forEach(ic => {
+    ic.addEventListener('click', e => {
+      e.stopPropagation();
+      document.querySelectorAll('.icon.sel').forEach(i => i.classList.remove('sel'));
+      ic.classList.add('sel');
+      if (touch) openWin(ic.dataset.open);
+    });
+    ic.addEventListener('dblclick', () => openWin(ic.dataset.open));
+  });
+  desk.addEventListener('click', e => {
+    if (e.target === desk || e.target.closest('.wallname')) document.querySelectorAll('.icon.sel').forEach(i => i.classList.remove('sel'));
+  });
+
+  // start menu
+  const sm = document.getElementById('startmenu'), sb = document.getElementById('startbtn');
+  sb.onclick = e => { e.stopPropagation(); sm.classList.toggle('open'); sb.classList.toggle('on'); };
+  document.addEventListener('click', e => { if (!sm.contains(e.target)) { sm.classList.remove('open'); sb.classList.remove('on'); } });
+  sm.querySelectorAll('[data-open]').forEach(it => it.onclick = () => { openWin(it.dataset.open); sm.classList.remove('open'); sb.classList.remove('on'); });
+  const sd = document.getElementById('shutdown');
+  document.getElementById('shutbtn').onclick = () => { sm.classList.remove('open'); sb.classList.remove('on'); sd.classList.add('on'); audio.pause(); };
+  sd.onclick = () => sd.classList.remove('on');
+
+  // clock
+  const clock = document.getElementById('clock');
+  const tick = () => clock.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  tick(); setInterval(tick, 10000);
+
+  // ---- music player ----
+  // On your computer it plays the .mp3 files in the Music folder.
+  // Online it plays the same songs from YouTube (the Music folder is never uploaded).
+  // To add a song: drop the .mp3 in Music, then add [file name without .mp3, YouTube video id] here.
+  // null = no YouTube upload allows playing on other sites, so that song only plays on your computer.
+  const allSongs = [
+    ["Fever Dream - Shinigami", "1eN0j5UCwNs"],
+    ["SEMATARY - RAGING WOLF", "eFJJc8Eyhu4"],
+    ["Neoperreo - Secret Society", "8vku284HLCQ"],
+    ["Starlight - AOI-1", "OC5YbZEQWO0"],
+    ["Luchtballon - Joost", "ApfNFdZZtjE"],
+    ["CALL THE DOCTOR - PISSGOBLIN", "9UrT1iIihnI"],
+    ["movinglikeazombie - ericdoa", "LseJIsQ62WQ"],
+    ["1tap - chanelfather", null],
+    ["Jenny - Studio Killers", null],
+    ["sheaskedwhatmylifeislike - ericdoa", "pIoigfl86Hg"],
+    ["Praise The Farm - horsegiirL", "_8l9gFzI97o"],
+    ["Night , Blooming Jasmine - fakemink", "y_cTBDxQMvA"],
+    ["LEGACY - PIXY", "-45OLcuu4lA"],
+    ["I'm so crazy for youuu ᐸ 3 - Rebzyyx", "iRZEQoMk3B0"],
+    ["Pika Girl - S3RL", "H7k3ma7YNmo"],
+    ["Nightcore - I Don't Know", "oO-IvwFEaqU"],
+    ["Kiss Me Again - Roy Bee", null],
+    ["so bitter - Stxlkin", "skwLHvrjx50"],
+    ["eighteen", "B3Muoqt0qGo"],
+    ["waste my time - kevinhilfiger", "KBYMVP5ttqs"],
+    ["valentine cannibal - h3artcrush", "3VL5zhbCoho"],
+    ["PISSGOBLIN - BLOW YOUR BRAINS OUT EP", "4qVcEWpGhkU"],
+    ["SyKo - #BrooklynBloodPop!", "SmlaoWAcFuI"],
+    ["Nightcore - Angel With A Shotgun", null],
+    ["Basshunter - Vi sitter i ventrilo och spelar DotA", "c-JDFNKGDQ4"],
+    ["You reposted in the wrong neighborhood", null],
+    ["Fever (Solo) - fakemink", "f61jlvSDYRc"],
+    ["nothing without you - fridaynight", "k5260GXg1UA"]
+  ];
+  const ONLINE = !['localhost', '127.0.0.1', ''].includes(location.hostname);
+  const playlist = allSongs.filter(p => !ONLINE || p[1]);
+  const songs = playlist.map(p => p[0]);
+
+  // A YouTube player that behaves like an <audio> element, so the rest of StarAmp works the same.
+  function makeYouTubeAudio() {
+    const ev = {}, emit = n => (ev[n] || []).forEach(f => f());
+    let yt = null, ready = false, vol = 1, id = null, wantPlay = false, fails = 0;
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:-9999px;top:0;width:200px;height:200px;';
+    box.innerHTML = '<div id="ytplayer"></div>';
+    document.body.append(box);
+    window.onYouTubeIframeAPIReady = () => {
+      yt = new YT.Player('ytplayer', {
+        width: 200, height: 200,
+        playerVars: { controls: 0, disablekb: 1, playsinline: 1 },
+        events: {
+          onReady: () => { ready = true; yt.setVolume(vol * 100); if (id) wantPlay ? yt.loadVideoById(id) : yt.cueVideoById(id); },
+          onStateChange: e => {
+            if (e.data === YT.PlayerState.PLAYING) { fails = 0; emit('play'); }
+            else if (e.data === YT.PlayerState.PAUSED) emit('pause');
+            else if (e.data === YT.PlayerState.ENDED) emit('ended');
+          },
+          onError: () => { if (++fails < playlist.length) emit('ended'); } // song blocked or missing: skip it
+        }
+      });
+    };
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.append(s);
+    setInterval(() => { if (ready && yt.getPlayerState() === YT.PlayerState.PLAYING) emit('timeupdate'); }, 500);
+    return {
+      addEventListener: (n, f) => (ev[n] = ev[n] || []).push(f),
+      set src(v) { id = v; wantPlay = false; if (ready) yt.cueVideoById(v); },
+      play() { wantPlay = true; if (ready) yt.playVideo(); return Promise.resolve(); },
+      pause() { wantPlay = false; if (ready) yt.pauseVideo(); },
+      get volume() { return vol; },
+      set volume(v) { vol = +v; if (ready) yt.setVolume(vol * 100); },
+      get currentTime() { return ready ? yt.getCurrentTime() : 0; },
+      set currentTime(t) { if (ready) yt.seekTo(t, true); },
+      get duration() { return ready ? yt.getDuration() : 0; }
+    };
+  }
+  const audio = ONLINE ? makeYouTubeAudio() : new Audio();
+  let cur = Math.floor(Math.random() * songs.length), playing = false;
+  const playBtn = document.getElementById('play');
+  const eq = document.getElementById('eq');
+  const pl = document.getElementById('playlist');
+  for (let i = 0; i < 14; i++) {
+    const b = document.createElement('i');
+    b.style.animationDelay = (Math.random() * .8) + 's';
+    b.style.animationDuration = (.4 + Math.random() * .6) + 's';
+    eq.appendChild(b);
+  }
+  function load(i, autoplay) {
+    cur = (i + songs.length) % songs.length;
+    audio.src = ONLINE ? playlist[cur][1] : 'Music/' + encodeURIComponent(songs[cur] + '.mp3');
+    render();
+    if (autoplay) start();
+  }
+  function start() { audio.play().catch(() => {}); }
+  function render() {
+    document.getElementById('nowplaying').textContent = (cur + 1).toString().padStart(2, '0') + '. ' + songs[cur];
+    pl.innerHTML = '';
+    songs.forEach((s, i) => {
+      const d = document.createElement('div');
+      d.textContent = (i + 1) + '. ' + s;
+      if (i === cur) d.className = 'on';
+      d.onclick = () => load(i, true);
+      pl.appendChild(d);
+    });
+    const on = pl.querySelector('.on');
+    if (on) pl.scrollTop = on.offsetTop - pl.offsetTop - 30;
+  }
+  audio.addEventListener('play', () => { playing = true; eq.classList.remove('paused'); playBtn.textContent = '⏸'; });
+  audio.addEventListener('pause', () => { playing = false; eq.classList.add('paused'); playBtn.textContent = '▶'; });
+  audio.addEventListener('ended', () => load(cur + 1, true));
+
+  const vol = document.getElementById('vol');
+  vol.value = localStorage.getItem('vol') ?? 0.5;
+  audio.volume = vol.value;
+  vol.oninput = () => {
+    localStorage.setItem('vol', vol.value);
+    if (typeof musicVol !== 'undefined' && musicVol !== null) { musicVol = +vol.value; audio.volume = musicVol * 0.2; }
+    else audio.volume = vol.value;
+  };
+
+  const prog = document.getElementById('prog');
+  audio.addEventListener('timeupdate', () => { if (audio.duration) prog.value = audio.currentTime / audio.duration; });
+  prog.oninput = () => { if (audio.duration) audio.currentTime = prog.value * audio.duration; };
+
+  playBtn.onclick = () => { playing ? audio.pause() : start(); };
+  document.getElementById('next').onclick = () => load(cur + 1, true);
+  document.getElementById('prev').onclick = () => load(cur - 1, true);
+
+  // ---- open the starting windows ----
+  document.querySelectorAll('.win[data-start]').forEach(w => openWin(w.id));
+
+  // start a random song when the site opens.
+  // Browsers block sound until the visitor interacts, so if blocked, it starts on their first click/key.
+  load(cur, false);
+  let kickAdded = false;
+  function addKick() {
+    if (kickAdded || playing) return;
+    kickAdded = true;
+    const kick = e => {
+      document.removeEventListener('pointerdown', kick); document.removeEventListener('keydown', kick);
+      if (playing || (e.target.closest && e.target.closest('.controls, .playlist, #shutbtn'))) return;
+      start();
+    };
+    document.addEventListener('pointerdown', kick);
+    document.addEventListener('keydown', kick);
+  }
+  audio.play().catch(addKick);
+  setTimeout(addKick, ONLINE ? 3000 : 0); // YouTube can't tell us if it was blocked, so check after a moment
+
+  // ---- little chat box (just on your screen, not saved) ----
+  const chat = document.getElementById('chat'), msg = document.getElementById('msg');
+  const replies = ['omg hiii ✧', 'love that!! ♡', 'sooo true', 'XD', 'brb gotta feed my tamagotchi', 'bawk bawk 🐔', '✨✨✨'];
+  function send() {
+    const t = msg.value.trim();
+    if (!t) return;
+    const d = document.createElement('div');
+    d.innerHTML = '<b>~you~:</b> ';
+    d.append(t);
+    chat.appendChild(d);
+    msg.value = '';
+    setTimeout(() => {
+      const r = document.createElement('div');
+      r.innerHTML = '<b>~chicken_bot~:</b> ' + replies[Math.floor(Math.random() * replies.length)];
+      chat.appendChild(r);
+      chat.scrollTop = chat.scrollHeight;
+    }, 700);
+    chat.scrollTop = chat.scrollHeight;
+  }
+  document.getElementById('send').onclick = send;
+  msg.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+
+  // ---- random popup ads ----
+  // To add an ad: put the .mp4 in the ads folder and add its path here.
+  const ads = [
+    'ads/free-bitcoin.mp4'
+  ];
+  const AD_FIRST = [20, 45];   // first ad shows up between 20 and 45 seconds after opening the site
+  const AD_EVERY = [60, 150];  // after closing one, the next comes between 60 and 150 seconds later
+  const adSound = new Audio('ads/' + encodeURIComponent('Windows XP Error Sound.mp3')); // plays once when an ad pops up
+  const adBox = document.getElementById('ad'), adVid = document.getElementById('advid'), adMsg = document.getElementById('admsg');
+  let musicVol = null;
+  const rand = ([a, b]) => (a + Math.random() * (b - a)) * 1000;
+
+  // settings (remembered for each visitor)
+  const setAds = document.getElementById('set-ads');
+  setAds.checked = localStorage.getItem('ads') !== 'off';
+  setAds.onchange = () => {
+    localStorage.setItem('ads', setAds.checked ? 'on' : 'off');
+    if (!setAds.checked && adBox.classList.contains('on')) closeAd();
+  };
+
+  function showAd() {
+    if (!setAds.checked || adBox.classList.contains('on') || sd.classList.contains('on')) return scheduleAd(AD_EVERY);
+    adVid.src = ads[Math.floor(Math.random() * ads.length)];
+    adMsg.textContent = '';
+    adBox.classList.add('on');
+    adSound.currentTime = 0; adSound.play().catch(() => {});
+    const w = adBox.offsetWidth, h = adBox.offsetHeight;
+    adBox.style.left = Math.random() * Math.max(0, innerWidth - w) + 'px';
+    adBox.style.top = Math.random() * Math.max(0, innerHeight - 40 - h) + 'px';
+    // turn the music down while the ad plays
+    musicVol = audio.volume; audio.volume = musicVol * 0.2;
+    adVid.muted = false;
+    adVid.play().catch(() => { adVid.muted = true; adVid.play().catch(() => {}); });
+  }
+  function closeAd() {
+    adBox.classList.remove('on');
+    adVid.pause(); adVid.removeAttribute('src'); adVid.load();
+    if (musicVol !== null) { audio.volume = musicVol; musicVol = null; }
+    scheduleAd(AD_EVERY);
+  }
+  function scheduleAd(range) { setTimeout(showAd, rand(range)); }
+  document.getElementById('adclose').onclick = closeAd;
+  document.getElementById('adclaim').onclick = () => {
+    adMsg.textContent = ['lol gotcha 🐔', 'ERROR: wallet too broke', 'nice try bestie ✧', 'processing... jk 💀'][Math.floor(Math.random() * 4)];
+  };
+  // ads can be dragged around too
+  adBox.querySelector('.title').addEventListener('pointerdown', e => {
+    if (e.target.closest('.btns')) return;
+    const ox = e.clientX - adBox.offsetLeft, oy = e.clientY - adBox.offsetTop;
+    const move = ev => { adBox.style.left = (ev.clientX - ox) + 'px'; adBox.style.top = Math.max(0, ev.clientY - oy) + 'px'; };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  });
+  scheduleAd(AD_FIRST);
+
+  // ---- signature wall ----
+  // NOTE: signatures are saved in each visitor's own browser for now.
+  // To let everyone see each other's signatures, this needs to be hooked up to online storage once the site is hosted.
+  const wallEl = document.getElementById('wall');
+  const pad = document.getElementById('sig-pad'), ctx = pad.getContext('2d');
+  const sigName = document.getElementById('sig-name'), sigMsg = document.getElementById('sig-msg'), sigErr = document.getElementById('sig-err');
+  let penColor = '#ff2bd6', drew = false;
+
+  function loadWall() { try { return JSON.parse(localStorage.getItem('wall') || '[]'); } catch { return []; } }
+  function renderWall() {
+    const sigs = loadWall();
+    wallEl.innerHTML = '';
+    if (!sigs.length) { wallEl.innerHTML = '<div style="color:#777">no signatures yet... be the first!! ✧</div>'; return; }
+    sigs.slice().reverse().forEach(s => {
+      const card = document.createElement('div'); card.className = 'sig';
+      const img = document.createElement('img'); img.src = s.img; img.alt = 'signature';
+      const who = document.createElement('div'); who.className = 'who'; who.textContent = s.name;
+      const when = document.createElement('div'); when.className = 'when'; when.textContent = new Date(s.at).toLocaleDateString();
+      card.append(img, who, when);
+      if (s.msg) { const n = document.createElement('div'); n.className = 'note'; n.textContent = '"' + s.msg + '"'; card.append(n); }
+      wallEl.append(card);
+    });
+  }
+
+  // step 1: ask for a name first
+  function goNext() {
+    const name = sigName.value.trim();
+    if (!name) { sigName.focus(); sigName.placeholder = 'type ur name first!!'; return; }
+    document.getElementById('sig-who').textContent = name;
+    document.getElementById('sig-step1').hidden = true;
+    document.getElementById('sig-step2').hidden = false;
+  }
+  document.getElementById('sig-next').onclick = goNext;
+  sigName.addEventListener('keydown', e => { if (e.key === 'Enter') goNext(); });
+
+  // step 2: draw
+  document.querySelectorAll('.pen').forEach(p => p.onclick = () => {
+    document.querySelectorAll('.pen.on').forEach(x => x.classList.remove('on'));
+    p.classList.add('on'); penColor = p.dataset.c;
+  });
+  document.querySelector('.pen').classList.add('on');
+  function padPos(e) { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) * pad.width / r.width, (e.clientY - r.top) * pad.height / r.height]; }
+  pad.addEventListener('pointerdown', e => {
+    pad.setPointerCapture(e.pointerId);
+    ctx.strokeStyle = penColor; ctx.lineWidth = 3; ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.shadowColor = penColor; ctx.shadowBlur = 6;
+    ctx.beginPath(); ctx.moveTo(...padPos(e));
+    const move = ev => { ctx.lineTo(...padPos(ev)); ctx.stroke(); drew = true; };
+    const up = () => { pad.removeEventListener('pointermove', move); pad.removeEventListener('pointerup', up); };
+    pad.addEventListener('pointermove', move); pad.addEventListener('pointerup', up);
+  });
+  document.getElementById('sig-clear').onclick = () => { ctx.clearRect(0, 0, pad.width, pad.height); drew = false; };
+
+  document.getElementById('sig-save').onclick = () => {
+    if (!drew) { sigErr.textContent = 'draw ur signature first!! ✍️'; return; }
+    const sigs = loadWall();
+    sigs.push({ name: sigName.value.trim(), msg: sigMsg.value.trim(), img: pad.toDataURL('image/png'), at: Date.now() });
+    try { localStorage.setItem('wall', JSON.stringify(sigs)); } catch { sigErr.textContent = 'the wall is full :('; return; }
+    // reset the form
+    ctx.clearRect(0, 0, pad.width, pad.height); drew = false;
+    sigName.value = ''; sigName.placeholder = 'ur name...'; sigMsg.value = ''; sigErr.textContent = '';
+    document.getElementById('sig-step2').hidden = true;
+    document.getElementById('sig-step1').hidden = false;
+    renderWall();
+  };
+  renderWall();
+
+  // ---- visitor counter (pretend, counts your own visits) ----
+  const n = (parseInt(localStorage.getItem('visits') || '1336') + 1);
+  localStorage.setItem('visits', n);
+  document.getElementById('counter').innerHTML = String(n).padStart(6, '0').split('').map(c => '<span>' + c + '</span>').join('');
+</script>
+</body>
+</html>
