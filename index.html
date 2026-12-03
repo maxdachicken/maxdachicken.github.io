@@ -835,8 +835,8 @@
   // ---- online database (Supabase) for the shared signature wall + real visitor counter ----
   // These two values are safe to be public (the database only allows reading, signing and counting).
   // If they're empty, the wall and counter only work in each visitor's own browser.
-  const SUPABASE_URL = '';
-  const SUPABASE_KEY = '';
+  const SUPABASE_URL = 'https://qnlxsfireshnvjizgybf.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_BaT--InWQVIbsyEPHIoEGA_AsuP6pCp';
   const DB = SUPABASE_URL && SUPABASE_KEY;
   function db(path, opts = {}) {
     return fetch(SUPABASE_URL + '/rest/v1/' + path, {
