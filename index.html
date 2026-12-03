@@ -273,8 +273,8 @@
     <div class="body">
       <div class="pfp"><img src="pfp.gif" alt="MaxTheChicken"></div>
       <h2>hiii!! i'm <span class="sol">MaxTheChicken</span></h2>
-      <p>[Write a few sentences about yourself here. Where you're from, what you're into, what makes you, you.]</p>
-      <p style="clear:both"><b>mood:</b> ⚡ glowing ⚡<br><b>currently:</b> making this website</p>
+      <p>ello i am Max i like talking to my computer friends :&gt;</p>
+      <p style="clear:both"><b>mood:</b> <span id="mood"></span><br><b>currently:</b> <span id="currently"></span></p>
     </div>
   </section>
 
@@ -848,6 +848,22 @@
     renderWall();
   };
   renderWall();
+
+  // ---- mood + currently: change every 3 hours (everyone sees the same one at the same time) ----
+  const moods = ['meow 🐱', 'eepy 😴', 'locked in 🔒', 'geeked 🤪', 'inspired ✨', 'sadge 😔'];
+  const doings = ['playing games on the puter 🎮', 'doodling ✏️', 'eating 🍕', 'at schewl 🏫', 'dying 💀', 'being mischievous 😈', 'idk 🤷', 'listening to music 🎧'];
+  const HOURS = 3;
+  function pick(list, salt) {
+    const block = Math.floor(Date.now() / (HOURS * 3600 * 1000));
+    let h = (block * 2654435761 + salt * 40503) >>> 0;   // scramble the time block into a "random" number
+    h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+    return list[((h ^ (h >>> 13)) >>> 0) % list.length];
+  }
+  function updateStatus() {
+    document.getElementById('mood').textContent = pick(moods, 1);
+    document.getElementById('currently').textContent = pick(doings, 2);
+  }
+  updateStatus(); setInterval(updateStatus, 60 * 1000);
 
   // ---- visitor counter (pretend, counts your own visits) ----
   const n = (parseInt(localStorage.getItem('visits') || '1336') + 1);
