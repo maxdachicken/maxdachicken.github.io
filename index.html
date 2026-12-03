@@ -243,6 +243,10 @@
   #wsecimg { transition: opacity 1s; }
   #wsecimg.dark { opacity: 0; }
   .goarrow { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M16 2 L30 18 H21 V30 H11 V18 H2 Z' fill='white' stroke='black' stroke-width='2'/%3E%3C/svg%3E") 16 2, pointer !important; }
+  .backarrow { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M16 30 L30 14 H21 V2 H11 V14 H2 Z' fill='white' stroke='black' stroke-width='2'/%3E%3C/svg%3E") 16 30, pointer !important; }
+  .lookcur { cursor: pointer !important; }
+  #wsecmsg { color: #fff; text-align: center; font-family: "Comic Sans MS", cursive; padding: 4px; min-height: 0; }
+  #wsecmsg:empty { display: none; }
   #wsecimg { display: block; width: 100%; max-height: calc(100vh - var(--bar-h) - 80px); object-fit: contain; }
   #wkey { position: absolute; left: 51%; top: 70.5%; transform: translate(-50%, -50%) rotate(-30deg); font-size: 34px; cursor: grab; touch-action: none; user-select: none;
     filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px #fff200); animation: keyglow 1.2s ease-in-out infinite alternate; z-index: 2; }
@@ -454,6 +458,7 @@
 <div id="wsec">
   <div class="title"><span></span><div class="btns"><span id="wsecclose" title="close">×</span></div></div>
   <div id="wsecbox"><img id="wsecimg" alt=""><span id="wkey" title="?">🗝️</span></div>
+  <div id="wsecmsg"></div>
 </div>
 
 <div id="shutdown">It's now safe to turn off<br>your computer. ★<small>(click anywhere to turn it back on)</small></div>
@@ -869,7 +874,7 @@
   }
   const overDoor = (x, y) => isDoorAd() && hit(adImg, DOOR, x, y);
   function openSecret(img, title, withKey) {
-    secImg.src = img; sec.querySelector('.title > span').textContent = title;
+    secImg.src = img; sec.querySelector('.title > span').textContent = title; secMsg.textContent = '';
     key.hidden = !withKey;
     sec.classList.add('on');
     const a = adBox.getBoundingClientRect(), w = sec.offsetWidth;
@@ -914,22 +919,35 @@
     openSecret('popups/room.webp', '🚪 ...you went inside 🚪', false);
     adMsg.textContent = 'the door closes behind u';
   });
-  // inside the room: the door at the end of the hallway leads to the next room (with footsteps)
-  const ROOM_DOOR = { x1: 662, y1: 276, x2: 768, y2: 488 }; // in room.webp (pixels)
+  // inside the rooms: clickable spots (boxes are in picture pixels)
+  //   go   = walk to another room (footsteps), cursor shows an up arrow (forward) or down arrow (back)
+  //   say  = clicking shows one of these lines
+  const ROOMS = {
+    'popups/room.webp': { title: '🚪 ...you went inside 🚪', spots: [
+      { x1: 662, y1: 276, x2: 768, y2: 488, go: 'popups/bedroom.webp', cur: 'goarrow' } ] },        // door at the end of the hallway
+    'popups/bedroom.webp': { title: '🛏️ ...this isnt ur room 🛏️', spots: [
+      { x1: 315, y1: 575, x2: 455, y2: 672, say: ["it's hungry", 'i do not know who this is?'], cur: 'lookcur' }, // the creature in the window
+      { x1: 0, y1: 1070, x2: 1254, y2: 1254, go: 'popups/room.webp', cur: 'backarrow' } ] }         // bottom of the picture = go back
+  };
   const steps = new Audio('popups/footsteps.mp3');
+  const secMsg = document.getElementById('wsecmsg');
   let walking = false;
-  const atRoomDoor = e => !walking && secImg.src.endsWith('popups/room.webp') && hit(secImg, ROOM_DOOR, e.clientX, e.clientY);
-  secImg.addEventListener('mousemove', e => secImg.classList.toggle('goarrow', atRoomDoor(e)));
-  secImg.addEventListener('mouseleave', () => secImg.classList.remove('goarrow'));
+  const curRoom = () => ROOMS[Object.keys(ROOMS).find(k => secImg.src.endsWith(k))];
+  const spotAt = e => { const r = !walking && curRoom(); return r && r.spots.find(s => hit(secImg, s, e.clientX, e.clientY)); };
+  const CURS = ['goarrow', 'backarrow', 'lookcur'];
+  secImg.addEventListener('mousemove', e => { const s = spotAt(e); CURS.forEach(c => secImg.classList.toggle(c, !!s && s.cur === c)); });
+  secImg.addEventListener('mouseleave', () => CURS.forEach(c => secImg.classList.remove(c)));
   secImg.addEventListener('click', e => {
-    if (!atRoomDoor(e)) return;
-    walking = true; secImg.classList.remove('goarrow');
+    const s = spotAt(e);
+    if (!s) return;
+    if (s.say) { secMsg.textContent = s.say[Math.floor(Math.random() * s.say.length)]; return; }
+    walking = true; CURS.forEach(c => secImg.classList.remove(c)); secMsg.textContent = '';
     steps.currentTime = 0; steps.play().catch(() => {});
-    secImg.classList.add('dark'); // fade to black while walking down the hallway
+    secImg.classList.add('dark'); // fade to black while walking
     const arrive = () => {
       steps.removeEventListener('timeupdate', half); clearTimeout(t); steps.pause();
-      secImg.src = 'popups/bedroom.webp';
-      sec.querySelector('.title > span').textContent = '🛏️ ...this isnt ur room 🛏️';
+      secImg.src = s.go;
+      sec.querySelector('.title > span').textContent = ROOMS[s.go].title;
       secImg.classList.remove('dark'); walking = false;
     };
     const half = () => { if (steps.currentTime >= steps.duration / 2) arrive(); }; // only play the first half of the footsteps
