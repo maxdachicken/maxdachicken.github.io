@@ -842,7 +842,10 @@
     return fetch(SUPABASE_URL + '/rest/v1/' + path, {
       ...opts,
       headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(opts.headers || {}) }
-    }).then(r => { if (!r.ok) throw new Error('db ' + r.status); return r.status === 204 || r.status === 201 ? null : r.json(); });
+    }).then(async r => {
+      if (!r.ok) throw new Error('db ' + r.status + ' ' + (await r.text()).slice(0, 200));
+      return r.status === 204 || r.status === 201 ? null : r.json();
+    });
   }
 
   // ---- signature wall ----
@@ -908,14 +911,33 @@
   });
   document.getElementById('sig-clear').onclick = () => { ctx.clearRect(0, 0, pad.width, pad.height); drew = false; };
 
+  // big colorful drawings make big pictures: shrink until it fits the database's size limit
+  function sigImage() {
+    const LIMIT = 58000;
+    let url = pad.toDataURL('image/png');
+    for (const s of [0.75, 0.5, 0.35, 0.25]) {
+      if (url.length <= LIMIT) break;
+      const c = document.createElement('canvas');
+      c.width = Math.round(pad.width * s); c.height = Math.round(pad.height * s);
+      const cx = c.getContext('2d'); cx.imageSmoothingQuality = 'high';
+      cx.drawImage(pad, 0, 0, c.width, c.height);
+      url = c.toDataURL('image/png');
+    }
+    return url;
+  }
   const saveBtn = document.getElementById('sig-save');
   saveBtn.onclick = async () => {
     if (!drew) { sigErr.textContent = 'draw ur signature first!! ✍️'; return; }
     saveBtn.disabled = true; sigErr.textContent = 'signing...';
     try {
-      await addSig({ name: sigName.value.trim().slice(0, 24), msg: sigMsg.value.trim().slice(0, 80), img: pad.toDataURL('image/png'), at: Date.now() });
-    } catch {
-      sigErr.textContent = 'oops, that didn\'t save :( try again'; saveBtn.disabled = false; return;
+      await addSig({ name: sigName.value.trim().slice(0, 24), msg: sigMsg.value.trim().slice(0, 80), img: sigImage(), at: Date.now() });
+    } catch (e) {
+      const why = String(e && e.message || e);
+      sigErr.textContent = why.includes('400') ? 'that signature is too big :( try a simpler one'
+        : why.includes('Failed to fetch') ? 'no internet connection? try again :('
+        : 'oops, that didn\'t save :( (' + why + ')';
+      console.error('signature save failed:', e);
+      saveBtn.disabled = false; return;
     }
     saveBtn.disabled = false;
     // reset the form
