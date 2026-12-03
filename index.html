@@ -214,25 +214,25 @@
   .setting input { width: 18px; height: 18px; accent-color: var(--pink); cursor: pointer; }
 
   /* popup ads */
-  #ad {
+  #wpop {
     position: fixed; z-index: 8800; width: 360px; max-width: calc(100vw - 16px); display: none;
     background: var(--win-bg); border: 3px solid var(--yellow);
     animation: adglow .5s steps(2) infinite;
   }
-  #ad.on { display: block; animation: adpop .35s ease-out, adglow .5s steps(2) infinite; }
+  #wpop.on { display: block; animation: adpop .35s ease-out, adglow .5s steps(2) infinite; }
   @keyframes adpop { from { transform: scale(.2) rotate(-8deg); opacity: 0; } }
   @keyframes adglow { 0% { box-shadow: 0 0 18px var(--yellow); } 50% { box-shadow: 0 0 18px var(--pink); border-color: var(--pink); } }
-  #ad .title { background: linear-gradient(90deg, #ff0000, #ff8a00, #ff0000); background-size: 200%; animation: shine 1s linear infinite; cursor: move; gap: 6px; }
-  #ad .title > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #ad .btns { flex: none; }
-  #adclose { width: 24px !important; height: 20px !important; font-size: 15px !important; line-height: 17px !important; font-weight: bold; }
-  #ad video { display: block; width: 100%; max-height: calc(100vh - var(--bar-h) - 140px); object-fit: contain; background: #000; }
-  .adfoot { display: flex; gap: 6px; padding: 6px; align-items: center; }
-  #adclaim {
+  #wpop .title { background: linear-gradient(90deg, #ff0000, #ff8a00, #ff0000); background-size: 200%; animation: shine 1s linear infinite; cursor: move; gap: 6px; }
+  #wpop .title > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #wpop .btns { flex: none; }
+  #wpclose { width: 24px !important; height: 20px !important; font-size: 15px !important; line-height: 17px !important; font-weight: bold; }
+  #wpop video { display: block; width: 100%; max-height: calc(100vh - var(--bar-h) - 140px); object-fit: contain; background: #000; }
+  .wpfoot { display: flex; gap: 6px; padding: 6px; align-items: center; }
+  #wpclaim {
     flex: 1; padding: 8px; font-weight: bold; font-size: 15px; font-family: "Comic Sans MS", cursive; cursor: pointer; color: #000;
     background: linear-gradient(90deg, #39ff14, #fff200); border: 2px outset #fff; animation: blink .6s steps(2) infinite;
   }
-  #admsg { color: var(--yellow); font-weight: bold; text-align: center; padding: 0 6px 6px; min-height: 1em; }
+  #wpmsg { color: var(--yellow); font-weight: bold; text-align: center; padding: 0 6px 6px; min-height: 1em; }
 
   @media (max-width: 600px) {
     .tmarquee, .counter { display: none; }
@@ -422,11 +422,11 @@
 </div>
 
 <!-- POPUP AD (shows up at random times) -->
-<div id="ad">
-  <div class="title"><span>⚠ CONGRATULATIONS!!! U ARE A WINNER ⚠</span><div class="btns"><span id="adclose" title="close">×</span></div></div>
-  <video id="advid" loop playsinline></video>
-  <div class="adfoot"><button id="adclaim">💰 CLAIM NOW!!! 💰</button></div>
-  <div id="admsg"></div>
+<div id="wpop">
+  <div class="title"><span>⚠ CONGRATULATIONS!!! U ARE A WINNER ⚠</span><div class="btns"><span id="wpclose" title="close">×</span></div></div>
+  <video id="wpvid" loop playsinline></video>
+  <div class="wpfoot"><button id="wpclaim">💰 CLAIM NOW!!! 💰</button></div>
+  <div id="wpmsg"></div>
 </div>
 
 <div id="shutdown">It's now safe to turn off<br>your computer. ★<small>(click anywhere to turn it back on)</small></div>
@@ -717,12 +717,12 @@
   // ---- random popup ads ----
   // To add an ad: put the .mp4 in the ads folder and add its path here.
   const ads = [
-    'ads/free-bitcoin.mp4'
+    'popups/free-bitcoin.mp4'
   ];
   const AD_FIRST = [20, 45];   // first ad shows up between 20 and 45 seconds after opening the site
   const AD_EVERY = [60, 150];  // after closing one, the next comes between 60 and 150 seconds later
-  const adSound = new Audio('ads/' + encodeURIComponent('Windows XP Error Sound.mp3')); // plays once when an ad pops up
-  const adBox = document.getElementById('ad'), adVid = document.getElementById('advid'), adMsg = document.getElementById('admsg');
+  const adSound = new Audio('popups/' + encodeURIComponent('Windows XP Error Sound.mp3')); // plays once when an ad pops up
+  const adBox = document.getElementById('wpop'), adVid = document.getElementById('wpvid'), adMsg = document.getElementById('wpmsg');
   let musicVol = null;
   const rand = ([a, b]) => (a + Math.random() * (b - a)) * 1000;
 
@@ -767,9 +767,9 @@
     scheduleAd(AD_EVERY);
   }
   function scheduleAd(range) { setTimeout(showAd, rand(range)); }
-  document.getElementById('adclose').onclick = closeAd;
+  document.getElementById('wpclose').onclick = closeAd;
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && adBox.classList.contains('on')) closeAd(); });
-  document.getElementById('adclaim').onclick = () => {
+  document.getElementById('wpclaim').onclick = () => {
     adMsg.textContent = ['lol gotcha 🐔', 'ERROR: wallet too broke', 'nice try bestie ✧', 'processing... jk 💀'][Math.floor(Math.random() * 4)];
   };
   // ads can be dragged around too
