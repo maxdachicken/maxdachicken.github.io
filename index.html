@@ -135,6 +135,7 @@
   /* chat */
   .chat { height: 130px; overflow-y: auto; background: #000; color: var(--mint); font-family: "Courier New", monospace; padding: 6px; font-size: 12px; border: 1px solid #333; }
   .chat b { color: var(--pink); }
+  .creepy { color: #ff1a1a; text-shadow: 0 0 6px #f00; font-weight: bold; }
   .chatin { display: flex; gap: 4px; margin-top: 6px; }
   .chatin input { flex: 1; font-family: inherit; background: #000; color: #fff; border: 1px solid var(--pink); padding: 3px; }
   .chatin button { background: #000; color: var(--pink); border: 1px solid var(--pink); box-shadow: 0 0 6px var(--pink); cursor: pointer; }
@@ -717,7 +718,9 @@
     msg.value = '';
     setTimeout(() => {
       const r = document.createElement('div');
-      r.innerHTML = '<b>~chicken_bot~:</b> ' + replies[Math.floor(Math.random() * replies.length)];
+      // very rare (1 in 100) creepy reply
+      const creepy = Math.random() < 0.01;
+      r.innerHTML = '<b>~chicken_bot~:</b> ' + (creepy ? '<span class="creepy">they will not find you body</span>' : replies[Math.floor(Math.random() * replies.length)]);
       chat.appendChild(r);
       chat.scrollTop = chat.scrollHeight;
     }, 700);
