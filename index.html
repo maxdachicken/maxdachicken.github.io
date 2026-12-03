@@ -587,7 +587,7 @@
   // A YouTube player that behaves like an <audio> element, so the rest of StarAmp works the same.
   function makeYouTubeAudio() {
     const ev = {}, emit = n => (ev[n] || []).forEach(f => f());
-    let yt = null, ready = false, vol = 1, id = null, wantPlay = false, fails = 0;
+    let yt = null, ready = false, vol = 1, id = null, fresh = false, wantPlay = false, fails = 0;
     const box = document.createElement('div');
     box.style.cssText = 'position:fixed;left:-9999px;top:0;width:200px;height:200px;';
     box.innerHTML = '<div id="ytplayer"></div>';
@@ -597,10 +597,10 @@
         width: 200, height: 200,
         playerVars: { controls: 0, disablekb: 1, playsinline: 1 },
         events: {
-          onReady: () => { ready = true; yt.setVolume(vol * 100); if (id) wantPlay ? yt.loadVideoById(id) : yt.cueVideoById(id); },
+          onReady: () => { ready = true; yt.setVolume(vol * 100); if (id && wantPlay) { fresh = false; yt.loadVideoById(id); } },
           onStateChange: e => {
             if (e.data === YT.PlayerState.PLAYING) { fails = 0; emit('play'); }
-            else if (e.data === YT.PlayerState.PAUSED) emit('pause');
+            else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.CUED) emit('pause');
             else if (e.data === YT.PlayerState.ENDED) emit('ended');
           },
           onError: () => { if (++fails < playlist.length) emit('ended'); } // song blocked or missing: skip it
@@ -611,8 +611,13 @@
     setInterval(() => { if (ready && yt.getPlayerState() === YT.PlayerState.PLAYING) emit('timeupdate'); }, 500);
     return {
       addEventListener: (n, f) => (ev[n] = ev[n] || []).push(f),
-      set src(v) { id = v; wantPlay = false; if (ready) yt.cueVideoById(v); },
-      play() { wantPlay = true; if (ready) yt.playVideo(); return Promise.resolve(); },
+      // a new song is only loaded when it should play, in one step (cue + play at once leaves YouTube stuck)
+      set src(v) { id = v; fresh = true; wantPlay = false; if (ready) yt.stopVideo(); emit('pause'); },
+      play() {
+        wantPlay = true;
+        if (ready) { if (fresh) { fresh = false; yt.loadVideoById(id); } else yt.playVideo(); }
+        return Promise.resolve();
+      },
       pause() { wantPlay = false; if (ready) yt.pauseVideo(); },
       get volume() { return vol; },
       set volume(v) { vol = +v; if (ready) yt.setVolume(vol * 100); },
