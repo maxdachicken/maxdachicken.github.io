@@ -727,6 +727,16 @@
       replies: ['escape.exe has stopped working', 'ur already in the matrix bestie 💾', 'loading... 99%... jk 💀', 'reality.dll not found 🐔'] }
   ];
   let curAd = ads[0];
+  // shuffle-bag: every popup shows once (in random order) before any repeats, never the same one twice in a row
+  let adBag = [], lastAd = null;
+  function nextAd() {
+    if (!adBag.length) {
+      adBag = ads.slice();
+      for (let i = adBag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [adBag[i], adBag[j]] = [adBag[j], adBag[i]]; }
+      if (adBag.length > 1 && adBag[0] === lastAd) adBag.push(adBag.shift());
+    }
+    return lastAd = adBag.shift();
+  }
   const AD_FIRST = [20, 45];   // first ad shows up between 20 and 45 seconds after opening the site
   const AD_EVERY = [60, 150];  // after closing one, the next comes between 60 and 150 seconds later
   const adSound = new Audio('popups/' + encodeURIComponent('Windows XP Error Sound.mp3')); // plays once when an ad pops up
@@ -744,7 +754,7 @@
 
   function showAd() {
     if (!setAds.checked || adBox.classList.contains('on') || sd.classList.contains('on')) return scheduleAd(AD_EVERY);
-    curAd = ads[Math.floor(Math.random() * ads.length)];
+    curAd = nextAd();
     adVid.src = curAd.video;
     adBox.querySelector('.title > span').textContent = curAd.title;
     document.getElementById('wpclaim').textContent = curAd.button;
