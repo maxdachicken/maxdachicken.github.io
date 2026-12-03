@@ -222,8 +222,11 @@
   #ad.on { display: block; animation: adpop .35s ease-out, adglow .5s steps(2) infinite; }
   @keyframes adpop { from { transform: scale(.2) rotate(-8deg); opacity: 0; } }
   @keyframes adglow { 0% { box-shadow: 0 0 18px var(--yellow); } 50% { box-shadow: 0 0 18px var(--pink); border-color: var(--pink); } }
-  #ad .title { background: linear-gradient(90deg, #ff0000, #ff8a00, #ff0000); background-size: 200%; animation: shine 1s linear infinite; cursor: move; }
-  #ad video { display: block; width: 100%; max-height: 60vh; object-fit: contain; background: #000; }
+  #ad .title { background: linear-gradient(90deg, #ff0000, #ff8a00, #ff0000); background-size: 200%; animation: shine 1s linear infinite; cursor: move; gap: 6px; }
+  #ad .title > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #ad .btns { flex: none; }
+  #adclose { width: 24px !important; height: 20px !important; font-size: 15px !important; line-height: 17px !important; font-weight: bold; }
+  #ad video { display: block; width: 100%; max-height: calc(100vh - var(--bar-h) - 140px); object-fit: contain; background: #000; }
   .adfoot { display: flex; gap: 6px; padding: 6px; align-items: center; }
   #adclaim {
     flex: 1; padding: 8px; font-weight: bold; font-size: 15px; font-family: "Comic Sans MS", cursive; cursor: pointer; color: #000;
@@ -739,12 +742,24 @@
     adSound.currentTime = 0; adSound.play().catch(() => {});
     const w = adBox.offsetWidth, h = adBox.offsetHeight;
     adBox.style.left = Math.random() * Math.max(0, innerWidth - w) + 'px';
-    adBox.style.top = Math.random() * Math.max(0, innerHeight - 40 - h) + 'px';
+    adBox.style.top = Math.random() * Math.max(0, innerHeight - 44 - h) + 'px';
+    fitAd(); setTimeout(fitAd, 300); setTimeout(fitAd, 1200);
     // turn the music down while the ad plays
     musicVol = audio.volume; audio.volume = musicVol * 0.2;
     adVid.muted = false;
     adVid.play().catch(() => { adVid.muted = true; adVid.play().catch(() => {}); });
   }
+  // keep the whole ad (close button + claim button) on screen, above the taskbar
+  function fitAd() {
+    if (!adBox.classList.contains('on')) return;
+    const r = adBox.getBoundingClientRect();
+    const maxTop = innerHeight - 44 - r.height, maxLeft = innerWidth - r.width;
+    if (r.top > maxTop) adBox.style.top = Math.max(0, maxTop) + 'px';
+    if (r.left > maxLeft) adBox.style.left = Math.max(0, maxLeft) + 'px';
+  }
+  adVid.addEventListener('loadedmetadata', fitAd);
+  addEventListener('resize', fitAd);
+
   function closeAd() {
     adBox.classList.remove('on');
     adVid.pause(); adVid.removeAttribute('src'); adVid.load();
@@ -753,6 +768,7 @@
   }
   function scheduleAd(range) { setTimeout(showAd, rand(range)); }
   document.getElementById('adclose').onclick = closeAd;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && adBox.classList.contains('on')) closeAd(); });
   document.getElementById('adclaim').onclick = () => {
     adMsg.textContent = ['lol gotcha 🐔', 'ERROR: wallet too broke', 'nice try bestie ✧', 'processing... jk 💀'][Math.floor(Math.random() * 4)];
   };
