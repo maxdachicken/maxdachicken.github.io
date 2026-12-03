@@ -927,13 +927,14 @@
     steps.currentTime = 0; steps.play().catch(() => {});
     secImg.classList.add('dark'); // fade to black while walking down the hallway
     const arrive = () => {
-      steps.removeEventListener('ended', arrive); clearTimeout(t);
+      steps.removeEventListener('timeupdate', half); clearTimeout(t); steps.pause();
       secImg.src = 'popups/bedroom.webp';
       sec.querySelector('.title > span').textContent = '🛏️ ...this isnt ur room 🛏️';
       secImg.classList.remove('dark'); walking = false;
     };
-    steps.addEventListener('ended', arrive);
-    const t = setTimeout(arrive, 8000); // just in case the sound can't play
+    const half = () => { if (steps.currentTime >= steps.duration / 2) arrive(); }; // only play the first half of the footsteps
+    steps.addEventListener('timeupdate', half);
+    const t = setTimeout(arrive, 4000); // just in case the sound can't play
   });
 
   // ---- online database (Supabase) for the shared signature wall + real visitor counter ----
