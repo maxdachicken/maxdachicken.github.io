@@ -876,6 +876,7 @@
   function openSecret(img, title, withKey) {
     secImg.src = img; sec.querySelector('.title > span').textContent = title; secMsg.textContent = '';
     key.hidden = !withKey;
+    houseSound(!!ROOMS[img]); // eerie background sound only inside the house
     sec.classList.add('on');
     const a = adBox.getBoundingClientRect(), w = sec.offsetWidth;
     const right = a.right + 10 + w <= innerWidth;
@@ -887,7 +888,7 @@
     e.preventDefault();
     if (!doorUnlocked) openSecret('popups/goodbye.webp', "✧ it's time to say goodbye. ✧", true);
   });
-  document.getElementById('wsecclose').onclick = () => { sec.classList.remove('on'); steps.pause(); };
+  document.getElementById('wsecclose').onclick = () => { sec.classList.remove('on'); steps.pause(); houseSound(false); };
   sec.querySelector('.title').addEventListener('pointerdown', e => {
     if (e.target.closest('.btns')) return;
     const ox = e.clientX - sec.offsetLeft, oy = e.clientY - sec.offsetTop;
@@ -931,6 +932,17 @@
       { x1: 0, y1: 1070, x2: 1254, y2: 1254, go: 'popups/room.webp', cur: 'backarrow' } ] }         // bottom of the picture = go back
   };
   const steps = new Audio('popups/footsteps.mp3');
+  // quiet eerie sound that loops in the background while you're in the house (fades in and out)
+  const amb = new Audio('popups/ambience.mp3'); amb.loop = true; amb.volume = 0;
+  const AMB_VOL = 0.18; let ambFade;
+  function houseSound(on) {
+    clearInterval(ambFade);
+    if (on && amb.paused) amb.play().catch(() => {});
+    ambFade = setInterval(() => {
+      amb.volume = Math.max(0, Math.min(AMB_VOL, amb.volume + (on ? 0.01 : -0.02)));
+      if (on ? amb.volume >= AMB_VOL : amb.volume <= 0) { clearInterval(ambFade); if (!on) amb.pause(); }
+    }, 100);
+  }
   const secMsg = document.getElementById('wsecmsg');
   let walking = false;
   const curRoom = () => ROOMS[Object.keys(ROOMS).find(k => secImg.src.endsWith(k))];
