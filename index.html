@@ -234,6 +234,17 @@
   #wpclose { width: 24px !important; height: 20px !important; font-size: 15px !important; line-height: 17px !important; font-weight: bold; }
   #wpop video, #wpimg { display: block; width: 100%; max-height: calc(100vh - var(--bar-h) - 140px); object-fit: contain; background: #000; }
   #wpop [hidden] { display: none !important; }
+  /* secret window (F8 on the door popup) + the draggable key */
+  #wsec { position: fixed; z-index: 8850; width: 380px; max-width: calc(100vw - 16px); display: none; background: #000; border: 3px solid #fff; box-shadow: 0 0 22px #fff; }
+  #wsec.on { display: block; animation: adpop .35s ease-out; }
+  #wsec .title { background: linear-gradient(90deg, #1a1aff, #4d4dff); cursor: move; gap: 6px; }
+  #wsec .title > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #wsecbox { position: relative; }
+  #wsecimg { display: block; width: 100%; max-height: calc(100vh - var(--bar-h) - 80px); object-fit: contain; }
+  #wkey { position: absolute; left: 51%; top: 70.5%; transform: translate(-50%, -50%) rotate(-30deg); font-size: 34px; cursor: grab; touch-action: none; user-select: none;
+    filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px #fff200); animation: keyglow 1.2s ease-in-out infinite alternate; z-index: 2; }
+  #wkey.drag { position: fixed; cursor: grabbing; z-index: 9500; animation: none; }
+  @keyframes keyglow { to { filter: drop-shadow(0 0 12px #fff) drop-shadow(0 0 24px #fff200); } }
   .wpfoot { display: flex; gap: 6px; padding: 6px; align-items: center; }
   #wpclaim {
     flex: 1; padding: 8px; font-weight: bold; font-size: 15px; font-family: "Comic Sans MS", cursive; cursor: pointer; color: #000;
@@ -435,6 +446,11 @@
   <img id="wpimg" alt="" hidden>
   <div class="wpfoot"><button id="wpclaim">💰 CLAIM NOW!!! 💰</button></div>
   <div id="wpmsg"></div>
+</div>
+
+<div id="wsec">
+  <div class="title"><span></span><div class="btns"><span id="wsecclose" title="close">×</span></div></div>
+  <div id="wsecbox"><img id="wsecimg" alt=""><span id="wkey" title="?">🗝️</span></div>
 </div>
 
 <div id="shutdown">It's now safe to turn off<br>your computer. ★<small>(click anywhere to turn it back on)</small></div>
@@ -814,6 +830,7 @@
 
   function closeAd() {
     adBox.classList.remove('on');
+    doorUnlocked = false; adImg.style.cursor = ''; // the secret door locks again
     adVid.pause(); adVid.removeAttribute('src'); adVid.load();
     if (musicVol !== null) { audio.volume = musicVol; musicVol = null; }
     scheduleAd(AD_EVERY);
@@ -834,6 +851,66 @@
     addEventListener('pointermove', move); addEventListener('pointerup', up);
   });
   scheduleAd(AD_FIRST);
+
+  // ---- secret: F8 on the door popup -> key in the light -> drag it onto the door -> click the door -> the room ----
+  const sec = document.getElementById('wsec'), secImg = document.getElementById('wsecimg'), key = document.getElementById('wkey');
+  const DOOR = { x1: 363, y1: 237, x2: 478, y2: 388 }; // the black door in cloud-door.png (pixels)
+  let doorUnlocked = false;
+  const isDoorAd = () => adBox.classList.contains('on') && curAd.image === 'popups/cloud-door.png';
+  function overDoor(x, y) { // is screen point (x, y) on the door? (works out where the picture really sits inside its box)
+    if (!isDoorAd()) return false;
+    const r = adImg.getBoundingClientRect(), nw = adImg.naturalWidth, nh = adImg.naturalHeight;
+    if (!nw) return false;
+    const k = Math.min(r.width / nw, r.height / nh), ox = r.left + (r.width - nw * k) / 2, oy = r.top + (r.height - nh * k) / 2;
+    const px = (x - ox) / k, py = (y - oy) / k;
+    return px >= DOOR.x1 && px <= DOOR.x2 && py >= DOOR.y1 && py <= DOOR.y2;
+  }
+  function openSecret(img, title, withKey) {
+    secImg.src = img; sec.querySelector('.title > span').textContent = title;
+    key.hidden = !withKey;
+    sec.classList.add('on');
+    const a = adBox.getBoundingClientRect(), w = sec.offsetWidth;
+    const right = a.right + 10 + w <= innerWidth;
+    sec.style.left = Math.max(0, right ? a.right + 10 : a.left - 10 - w) + 'px';
+    sec.style.top = Math.max(0, Math.min(a.top, innerHeight - 44 - sec.offsetHeight)) + 'px';
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'F8' || !isDoorAd()) return;
+    e.preventDefault();
+    if (!doorUnlocked) openSecret('popups/goodbye.webp', "✧ it's time to say goodbye. ✧", true);
+  });
+  document.getElementById('wsecclose').onclick = () => sec.classList.remove('on');
+  sec.querySelector('.title').addEventListener('pointerdown', e => {
+    if (e.target.closest('.btns')) return;
+    const ox = e.clientX - sec.offsetLeft, oy = e.clientY - sec.offsetTop;
+    const move = ev => { sec.style.left = (ev.clientX - ox) + 'px'; sec.style.top = Math.max(0, ev.clientY - oy) + 'px'; };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  });
+  // drag the key
+  key.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    key.classList.add('drag');
+    const place = ev => { key.style.left = ev.clientX + 'px'; key.style.top = ev.clientY + 'px'; };
+    place(e);
+    const up = ev => {
+      removeEventListener('pointermove', place); removeEventListener('pointerup', up);
+      key.classList.remove('drag'); key.style.left = key.style.top = '';
+      if (overDoor(ev.clientX, ev.clientY)) {
+        doorUnlocked = true; key.hidden = true;
+        adMsg.textContent = '🔓 *click* ... the door is unlocked';
+        fitAd();
+      }
+    };
+    addEventListener('pointermove', place); addEventListener('pointerup', up);
+  });
+  // once unlocked, the door can be clicked
+  adImg.addEventListener('mousemove', e => { adImg.style.cursor = doorUnlocked && overDoor(e.clientX, e.clientY) ? 'pointer' : ''; });
+  adImg.addEventListener('click', e => {
+    if (!doorUnlocked || !overDoor(e.clientX, e.clientY)) return;
+    openSecret('popups/room.webp', '🚪 ...you went inside 🚪', false);
+    adMsg.textContent = 'the door closes behind u';
+  });
 
   // ---- online database (Supabase) for the shared signature wall + real visitor counter ----
   // These two values are safe to be public (the database only allows reading, signing and counting).
