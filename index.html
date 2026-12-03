@@ -866,8 +866,8 @@
   updateStatus(); setInterval(updateStatus, 60 * 1000);
 
   // ---- visitor counter (pretend, counts your own visits) ----
-  const n = (parseInt(localStorage.getItem('visits') || '1336') + 1);
-  localStorage.setItem('visits', n);
+  const n = (parseInt(localStorage.getItem('visitCount') || '0') + 1);
+  localStorage.setItem('visitCount', n);
   document.getElementById('counter').innerHTML = String(n).padStart(6, '0').split('').map(c => '<span>' + c + '</span>').join('');
 </script>
 </body>
