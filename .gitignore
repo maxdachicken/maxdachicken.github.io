@@ -3,3 +3,4 @@ Music/
 # local-only files
 index-backup.html
 .claude/
+supabase-setup.sql

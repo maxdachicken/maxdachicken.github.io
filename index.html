@@ -145,6 +145,8 @@
   .b4 { background: linear-gradient(#ffd23f, #b37400); color: #000; }
   .b5 { background: #000; color: var(--mint); animation: blink 1.4s steps(2) infinite; }
   .b6 { background: linear-gradient(90deg, red, orange, yellow, lime, cyan, violet); color: #000; }
+  a.blinkie { text-decoration: none; text-shadow: none; cursor: pointer; }
+  a.blinkie:hover { outline: 2px solid #fff; text-decoration: none; color: #fff; }
   @keyframes blink { 50% { filter: brightness(1.6) hue-rotate(40deg); } }
 
   a { color: var(--mint); font-weight: bold; text-shadow: 0 0 6px var(--mint); }
@@ -335,7 +337,7 @@
       <p>✧ <a href="https://x.com/MaxIsAChicken" target="_blank" rel="noopener">Twitter</a> ✧ <a href="https://www.scatter.art/c/goobers?shill=eth" target="_blank" rel="noopener">Goobers</a> ✧ <a href="https://www.scatter.art/c/adhd-creatures?shill=eth" target="_blank" rel="noopener">ADHD</a> ✧</p>
       <div class="badges">
         <div class="blinkie b1">♡ CUTE<br>VIBES ONLY ♡</div>
-        <div class="blinkie b2">★ STAR<br>CHILD ★</div>
+        <a class="blinkie b2" href="https://bitcoinobama.com/maxthechicken" target="_blank" rel="noopener">★ STAR<br>CHILD ★</a>
         <div class="blinkie b3">I ♡<br>MY PC</div>
         <div class="blinkie b4">HTML IS<br>MY THING</div>
         <div class="blinkie b5">&gt; online_</div>
@@ -782,22 +784,45 @@
   });
   scheduleAd(AD_FIRST);
 
+  // ---- online database (Supabase) for the shared signature wall + real visitor counter ----
+  // These two values are safe to be public (the database only allows reading, signing and counting).
+  // If they're empty, the wall and counter only work in each visitor's own browser.
+  const SUPABASE_URL = '';
+  const SUPABASE_KEY = '';
+  const DB = SUPABASE_URL && SUPABASE_KEY;
+  function db(path, opts = {}) {
+    return fetch(SUPABASE_URL + '/rest/v1/' + path, {
+      ...opts,
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(opts.headers || {}) }
+    }).then(r => { if (!r.ok) throw new Error('db ' + r.status); return r.status === 204 || r.status === 201 ? null : r.json(); });
+  }
+
   // ---- signature wall ----
-  // NOTE: signatures are saved in each visitor's own browser for now.
-  // To let everyone see each other's signatures, this needs to be hooked up to online storage once the site is hosted.
   const wallEl = document.getElementById('wall');
   const pad = document.getElementById('sig-pad'), ctx = pad.getContext('2d');
   const sigName = document.getElementById('sig-name'), sigMsg = document.getElementById('sig-msg'), sigErr = document.getElementById('sig-err');
   let penColor = '#ff2bd6', drew = false;
 
-  function loadWall() { try { return JSON.parse(localStorage.getItem('wall') || '[]'); } catch { return []; } }
-  function renderWall() {
-    const sigs = loadWall();
+  function localWall() { try { return JSON.parse(localStorage.getItem('wall') || '[]'); } catch { return []; } }
+  async function loadWall() {
+    if (!DB) return localWall().slice().reverse();
+    const rows = await db('signatures?select=name,msg,img,created_at&order=created_at.desc&limit=200');
+    return rows.map(r => ({ name: r.name, msg: r.msg, img: r.img, at: r.created_at }));
+  }
+  async function addSig(s) {
+    if (!DB) { const all = localWall(); all.push(s); localStorage.setItem('wall', JSON.stringify(all)); return; }
+    await db('signatures', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ name: s.name, msg: s.msg, img: s.img }) });
+  }
+  async function renderWall() {
+    let sigs;
+    try { sigs = await loadWall(); }
+    catch { wallEl.innerHTML = '<div style="color:#777">couldn\'t load the wall rn... try again later :(</div>'; return; }
     wallEl.innerHTML = '';
     if (!sigs.length) { wallEl.innerHTML = '<div style="color:#777">no signatures yet... be the first!! ✧</div>'; return; }
-    sigs.slice().reverse().forEach(s => {
+    sigs.forEach(s => {
       const card = document.createElement('div'); card.className = 'sig';
-      const img = document.createElement('img'); img.src = s.img; img.alt = 'signature';
+      const img = document.createElement('img'); img.alt = 'signature';
+      if (String(s.img).startsWith('data:image/png;base64,')) img.src = s.img;
       const who = document.createElement('div'); who.className = 'who'; who.textContent = s.name;
       const when = document.createElement('div'); when.className = 'when'; when.textContent = new Date(s.at).toLocaleDateString();
       card.append(img, who, when);
@@ -835,11 +860,16 @@
   });
   document.getElementById('sig-clear').onclick = () => { ctx.clearRect(0, 0, pad.width, pad.height); drew = false; };
 
-  document.getElementById('sig-save').onclick = () => {
+  const saveBtn = document.getElementById('sig-save');
+  saveBtn.onclick = async () => {
     if (!drew) { sigErr.textContent = 'draw ur signature first!! ✍️'; return; }
-    const sigs = loadWall();
-    sigs.push({ name: sigName.value.trim(), msg: sigMsg.value.trim(), img: pad.toDataURL('image/png'), at: Date.now() });
-    try { localStorage.setItem('wall', JSON.stringify(sigs)); } catch { sigErr.textContent = 'the wall is full :('; return; }
+    saveBtn.disabled = true; sigErr.textContent = 'signing...';
+    try {
+      await addSig({ name: sigName.value.trim().slice(0, 24), msg: sigMsg.value.trim().slice(0, 80), img: pad.toDataURL('image/png'), at: Date.now() });
+    } catch {
+      sigErr.textContent = 'oops, that didn\'t save :( try again'; saveBtn.disabled = false; return;
+    }
+    saveBtn.disabled = false;
     // reset the form
     ctx.clearRect(0, 0, pad.width, pad.height); drew = false;
     sigName.value = ''; sigName.placeholder = 'ur name...'; sigMsg.value = ''; sigErr.textContent = '';
@@ -865,10 +895,24 @@
   }
   updateStatus(); setInterval(updateStatus, 60 * 1000);
 
-  // ---- visitor counter (pretend, counts your own visits) ----
-  const n = (parseInt(localStorage.getItem('visitCount') || '0') + 1);
-  localStorage.setItem('visitCount', n);
-  document.getElementById('counter').innerHTML = String(n).padStart(6, '0').split('').map(c => '<span>' + c + '</span>').join('');
+  // ---- visitor counter ----
+  // Online: counts each visitor once (first time their browser opens the site) and shows the total.
+  function showCount(n) {
+    document.getElementById('counter').innerHTML = String(Math.max(0, n | 0)).padStart(6, '0').split('').map(c => '<span>' + c + '</span>').join('');
+  }
+  (async () => {
+    if (!DB) {
+      const n = parseInt(localStorage.getItem('visitCount') || '0') + 1;
+      localStorage.setItem('visitCount', n); showCount(n); return;
+    }
+    let seen = false;
+    try { seen = localStorage.getItem('counted') === 'yes'; } catch {}
+    try {
+      const n = await db(seen ? 'rpc/get_visits' : 'rpc/new_visit', { method: 'POST', body: '{}' });
+      if (!seen) try { localStorage.setItem('counted', 'yes'); } catch {}
+      showCount(n);
+    } catch { showCount(0); }
+  })();
 </script>
 </body>
 </html>
