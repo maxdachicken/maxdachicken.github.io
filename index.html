@@ -718,9 +718,15 @@
 
   // ---- random popup ads ----
   // To add an ad: put the .mp4 in the ads folder and add its path here.
+  // To add one: put the .mp4 in the popups folder and add a line here
+  // (video, title bar text, button text, joke replies when the button is clicked).
   const ads = [
-    'popups/free-bitcoin.mp4'
+    { video: 'popups/free-bitcoin.mp4', title: '⚠ CONGRATULATIONS!!! U ARE A WINNER ⚠', button: '💰 CLAIM NOW!!! 💰',
+      replies: ['lol gotcha 🐔', 'ERROR: wallet too broke', 'nice try bestie ✧', 'processing... jk 💀'] },
+    { video: 'popups/error-404-crt-loop.mp4', title: '⚠ ERROR 404: REALITY NOT FOUND ⚠', button: '🌐 ESCAPE NOW!!! 🌐',
+      replies: ['escape.exe has stopped working', 'ur already in the matrix bestie 💾', 'loading... 99%... jk 💀', 'reality.dll not found 🐔'] }
   ];
+  let curAd = ads[0];
   const AD_FIRST = [20, 45];   // first ad shows up between 20 and 45 seconds after opening the site
   const AD_EVERY = [60, 150];  // after closing one, the next comes between 60 and 150 seconds later
   const adSound = new Audio('popups/' + encodeURIComponent('Windows XP Error Sound.mp3')); // plays once when an ad pops up
@@ -738,7 +744,10 @@
 
   function showAd() {
     if (!setAds.checked || adBox.classList.contains('on') || sd.classList.contains('on')) return scheduleAd(AD_EVERY);
-    adVid.src = ads[Math.floor(Math.random() * ads.length)];
+    curAd = ads[Math.floor(Math.random() * ads.length)];
+    adVid.src = curAd.video;
+    adBox.querySelector('.title > span').textContent = curAd.title;
+    document.getElementById('wpclaim').textContent = curAd.button;
     adMsg.textContent = '';
     adBox.classList.add('on');
     adSound.currentTime = 0; adSound.play().catch(() => {});
@@ -772,7 +781,8 @@
   document.getElementById('wpclose').onclick = closeAd;
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && adBox.classList.contains('on')) closeAd(); });
   document.getElementById('wpclaim').onclick = () => {
-    adMsg.textContent = ['lol gotcha 🐔', 'ERROR: wallet too broke', 'nice try bestie ✧', 'processing... jk 💀'][Math.floor(Math.random() * 4)];
+    adMsg.textContent = curAd.replies[Math.floor(Math.random() * curAd.replies.length)];
+    fitAd();
   };
   // ads can be dragged around too
   adBox.querySelector('.title').addEventListener('pointerdown', e => {
