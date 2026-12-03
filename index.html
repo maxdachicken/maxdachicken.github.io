@@ -850,11 +850,17 @@
     adMsg.textContent = curAd.replies[Math.floor(Math.random() * curAd.replies.length)];
     fitAd();
   };
+  // move a popup, but never let more than half of it go off the screen or under the taskbar
+  function dragWithin(el, x, y) {
+    const w = el.offsetWidth, h = el.offsetHeight, bottom = innerHeight - 40;
+    el.style.left = Math.max(-w / 2, Math.min(x, innerWidth - w / 2)) + 'px';
+    el.style.top = Math.max(0, Math.min(y, bottom - h / 2)) + 'px';
+  }
   // ads can be dragged around too
   adBox.querySelector('.title').addEventListener('pointerdown', e => {
     if (e.target.closest('.btns')) return;
     const ox = e.clientX - adBox.offsetLeft, oy = e.clientY - adBox.offsetTop;
-    const move = ev => { adBox.style.left = (ev.clientX - ox) + 'px'; adBox.style.top = Math.max(0, ev.clientY - oy) + 'px'; };
+    const move = ev => dragWithin(adBox, ev.clientX - ox, ev.clientY - oy);
     const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
     addEventListener('pointermove', move); addEventListener('pointerup', up);
   });
@@ -877,8 +883,13 @@
     secImg.src = img; sec.querySelector('.title > span').textContent = title; secMsg.textContent = '';
     key.hidden = !withKey;
     houseSound(!!ROOMS[img]); // eerie background sound only inside the house
-    sec.classList.add('on');
+    sec.classList.add('on'); houseBtn?.classList.add('active');
     const a = adBox.getBoundingClientRect(), w = sec.offsetWidth;
+    if (!adBox.classList.contains('on')) { // opened from the taskbar: put it in the middle
+      sec.style.left = Math.max(0, (innerWidth - w) / 2) + 'px';
+      sec.style.top = Math.max(0, (innerHeight - 40 - sec.offsetHeight) / 2) + 'px';
+      return;
+    }
     const right = a.right + 10 + w <= innerWidth;
     sec.style.left = Math.max(0, right ? a.right + 10 : a.left - 10 - w) + 'px';
     sec.style.top = Math.max(0, Math.min(a.top, innerHeight - 44 - sec.offsetHeight)) + 'px';
@@ -888,11 +899,26 @@
     e.preventDefault();
     if (!doorUnlocked) openSecret('popups/goodbye.webp', "✧ it's time to say goodbye. ✧", true);
   });
-  document.getElementById('wsecclose').onclick = () => { sec.classList.remove('on'); steps.pause(); houseSound(false); };
+  function hideSecret() { sec.classList.remove('on'); steps.pause(); houseSound(false); houseBtn?.classList.remove('active'); }
+  document.getElementById('wsecclose').onclick = hideSecret;
+  let houseBtn = null;
+  function unlockHouse() {
+    localStorage.setItem('house', 'unlocked');
+    if (houseBtn) return;
+    houseBtn = document.createElement('button');
+    houseBtn.className = 'task'; houseBtn.textContent = '🏚️ the house';
+    houseBtn.onclick = () => {
+      if (sec.classList.contains('on') && key.hidden) return hideSecret(); // already in the house: hide it
+      const room = Object.keys(ROOMS).find(k => secImg.src.endsWith(k)) || 'popups/room.webp'; // back to the last room you were in
+      openSecret(room, ROOMS[room].title, false);
+      sec.style.zIndex = 8850;
+    };
+    tasks.prepend(houseBtn);
+  }
   sec.querySelector('.title').addEventListener('pointerdown', e => {
     if (e.target.closest('.btns')) return;
     const ox = e.clientX - sec.offsetLeft, oy = e.clientY - sec.offsetTop;
-    const move = ev => { sec.style.left = (ev.clientX - ox) + 'px'; sec.style.top = Math.max(0, ev.clientY - oy) + 'px'; };
+    const move = ev => dragWithin(sec, ev.clientX - ox, ev.clientY - oy);
     const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
     addEventListener('pointermove', move); addEventListener('pointerup', up);
   });
@@ -918,6 +944,7 @@
   adImg.addEventListener('click', e => {
     if (!doorUnlocked || !overDoor(e.clientX, e.clientY)) return;
     openSecret('popups/room.webp', '🚪 ...you went inside 🚪', false);
+    unlockHouse();
     adMsg.textContent = 'the door closes behind u';
   });
   // inside the rooms: clickable spots (boxes are in picture pixels)
@@ -932,6 +959,7 @@
       { x1: 0, y1: 1070, x2: 1254, y2: 1254, go: 'popups/room.webp', cur: 'backarrow' } ] }         // bottom of the picture = go back
   };
   const steps = new Audio('popups/footsteps.mp3');
+  if (localStorage.getItem('house') === 'unlocked') unlockHouse();
   // quiet eerie sound that loops in the background while you're in the house (fades in and out)
   const amb = new Audio('popups/ambience.mp3'); amb.loop = true; amb.volume = 0;
   const AMB_VOL = 0.18; let ambFade;
