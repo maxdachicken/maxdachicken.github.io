@@ -924,7 +924,8 @@
   //   say  = clicking shows one of these lines
   const ROOMS = {
     'popups/room.webp': { title: '🚪 ...you went inside 🚪', spots: [
-      { x1: 662, y1: 276, x2: 768, y2: 488, go: 'popups/bedroom.webp', cur: 'goarrow' } ] },        // door at the end of the hallway
+      { x1: 662, y1: 276, x2: 768, y2: 488, go: 'popups/bedroom.webp', cur: 'goarrow' },          // door at the end of the hallway
+      { x1: 325, y1: 260, x2: 405, y2: 362, say: ['this place looks familiar?'], cur: 'lookcur' } ] }, // the painting
     'popups/bedroom.webp': { title: '🛏️ ...this isnt ur room 🛏️', spots: [
       { x1: 315, y1: 575, x2: 455, y2: 672, say: ["it's hungry", 'i do not know who this is?'], cur: 'lookcur' }, // the creature in the window
       { x1: 0, y1: 1070, x2: 1254, y2: 1254, go: 'popups/room.webp', cur: 'backarrow' } ] }         // bottom of the picture = go back
