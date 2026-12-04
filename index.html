@@ -777,6 +777,7 @@
       replies: ['ur call is important to us. please hold ☎️', 'god is offline rn 💤', 'prayer sent ✓ (no reply)', 'try turning it off and on again'] }
   ];
   let curAd = ads[0];
+  const ANGEL = 'popups/are-u-an-angel.png', ANGEL_NOEYE = 'popups/are-u-an-angel-noeye.png';
   // shuffle-bag: every popup shows once (in random order) before any repeats, never the same one twice in a row
   let adBag = [], lastAd = null;
   function nextAd() {
@@ -808,7 +809,7 @@
     curAd = nextAd();
     const isImg = !!curAd.image;
     adVid.hidden = isImg; adImg.hidden = !isImg;
-    if (isImg) adImg.src = curAd.image; else adVid.src = curAd.video;
+    if (isImg) adImg.src = curAd.image === ANGEL && localStorage.getItem('eye') === 'taken' ? ANGEL_NOEYE : curAd.image; else adVid.src = curAd.video;
     adBox.querySelector('.title > span').textContent = curAd.title;
     document.getElementById('wpclaim').textContent = curAd.button;
     adMsg.textContent = '';
@@ -882,7 +883,7 @@
   function openSecret(img, title, withKey) {
     secImg.src = img; sec.querySelector('.title > span').textContent = title; secMsg.textContent = '';
     key.hidden = !withKey;
-    houseSound(!!ROOMS[img]); // eerie background sound only inside the house
+    houseSound(!!ROOMS[img] && !ROOMS[img].dream); // eerie background sound only inside the house
     sec.classList.add('on'); houseBtn?.classList.add('active');
     const a = adBox.getBoundingClientRect(), w = sec.offsetWidth;
     if (!adBox.classList.contains('on')) { // opened from the taskbar: put it in the middle
@@ -939,6 +940,20 @@
     };
     addEventListener('pointermove', place); addEventListener('pointerup', up);
   });
+  // the angel's eye: secretly clickable once the house has been unlocked; it fades away and lets you sleep
+  const EYE = { x1: 156, y1: 200, x2: 234, y2: 254 }; // in are-u-an-angel.png (pixels)
+  adImg.addEventListener('click', e => {
+    if (!adBox.classList.contains('on') || curAd.image !== ANGEL || !adImg.src.endsWith(ANGEL)) return;
+    if (localStorage.getItem('house') !== 'unlocked' || localStorage.getItem('eye') === 'taken') return;
+    if (!hit(adImg, EYE, e.clientX, e.clientY)) return;
+    localStorage.setItem('eye', 'taken');
+    const fade = document.createElement('img'); // the eyeless picture fades in on top
+    fade.src = ANGEL_NOEYE;
+    fade.style.cssText = `position:absolute;left:${adImg.offsetLeft}px;top:${adImg.offsetTop}px;width:${adImg.offsetWidth}px;height:${adImg.offsetHeight}px;object-fit:contain;opacity:0;transition:opacity 2s;pointer-events:none`;
+    adBox.appendChild(fade);
+    fade.onload = () => requestAnimationFrame(() => fade.style.opacity = 1);
+    setTimeout(() => { adImg.src = ANGEL_NOEYE; fade.remove(); }, 2300);
+  });
   // once unlocked, the door can be clicked
   adImg.addEventListener('mousemove', e => { adImg.classList.toggle('goarrow', doorUnlocked && overDoor(e.clientX, e.clientY)); });
   adImg.addEventListener('click', e => {
@@ -956,7 +971,10 @@
       { x1: 325, y1: 260, x2: 405, y2: 362, say: ['this place looks familiar?'], cur: 'lookcur' } ] }, // the painting
     'popups/bedroom.webp': { title: '🛏️ ...this isnt ur room 🛏️', spots: [
       { x1: 315, y1: 575, x2: 455, y2: 672, say: ["it's hungry", 'i do not know who this is?'], cur: 'lookcur' }, // the creature in the window
-      { x1: 0, y1: 1070, x2: 1254, y2: 1254, go: 'popups/room.webp', cur: 'backarrow' } ] }         // bottom of the picture = go back
+      { x1: 0, y1: 1070, x2: 1254, y2: 1254, go: 'popups/room.webp', cur: 'backarrow' },          // bottom of the picture = go back
+      { x1: 600, y1: 620, x2: 1254, y2: 1070, sleep: true, cur: 'lookcur' },                          // the bed (pillow + blanket)
+      { x1: 365, y1: 700, x2: 1060, y2: 1070, sleep: true, cur: 'lookcur' } ] },                      // the bed (footboard)
+    'popups/dream.webp': { title: '☁️ ...dream world ☁️', dream: true, spots: [] }
   };
   const steps = new Audio('popups/footsteps.mp3');
   if (localStorage.getItem('house') === 'unlocked') unlockHouse();
@@ -982,6 +1000,18 @@
     const s = spotAt(e);
     if (!s) return;
     if (s.say) { secMsg.textContent = s.say[Math.floor(Math.random() * s.say.length)]; return; }
+    if (s.sleep) { // you can only sleep after taking the angel's eye
+      if (localStorage.getItem('eye') !== 'taken') { secMsg.textContent = "you don't feel like sleeping..."; return; }
+      walking = true; CURS.forEach(c => secImg.classList.remove(c)); secMsg.textContent = '';
+      secImg.style.transition = 'opacity 2.5s'; secImg.classList.add('dark'); houseSound(false); // slowly fall asleep
+      setTimeout(() => {
+        secImg.src = 'popups/dream.webp';
+        sec.querySelector('.title > span').textContent = ROOMS['popups/dream.webp'].title;
+        setTimeout(() => { secImg.classList.remove('dark'); walking = false; }, 800); // ...and wake up
+        setTimeout(() => { secImg.style.transition = ''; }, 3500);
+      }, 3200);
+      return;
+    }
     walking = true; CURS.forEach(c => secImg.classList.remove(c)); secMsg.textContent = '';
     steps.currentTime = 0; steps.play().catch(() => {});
     secImg.classList.add('dark'); // fade to black while walking
