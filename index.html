@@ -975,7 +975,10 @@
       { x1: 0, y1: 1070, x2: 1254, y2: 1254, go: 'popups/room.webp', cur: 'backarrow' },          // bottom of the picture = go back
       { x1: 600, y1: 620, x2: 1254, y2: 1070, sleep: true, cur: 'lookcur' },                          // the bed (pillow + blanket)
       { x1: 365, y1: 700, x2: 1060, y2: 1070, sleep: true, cur: 'lookcur' } ] },                      // the bed (footboard)
-    'popups/dream.webp': { title: '☁️ ...dream world ☁️', dream: true, spots: [] }
+    'popups/dream.webp': { title: '☁️ ...dream world ☁️', dream: true, spots: [
+      { x1: 395, y1: 625, x2: 535, y2: 720, go: 'popups/dream-house.webp', cur: 'goarrow' } ] },   // the little pink house = walk closer
+    'popups/dream-house.webp': { title: '🏠 ...a little pink house 🏠', dream: true, spots: [
+      { x1: 0, y1: 800, x2: 953, y2: 941, go: 'popups/dream.webp', cur: 'backarrow' } ] }          // bottom of the picture = walk back
   };
   const steps = new Audio('popups/footsteps.mp3');
   if (localStorage.getItem('house') === 'unlocked') unlockHouse();
