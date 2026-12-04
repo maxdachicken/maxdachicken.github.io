@@ -884,6 +884,7 @@
     secImg.src = img; sec.querySelector('.title > span').textContent = title; secMsg.textContent = '';
     key.hidden = !withKey;
     houseSound(!!ROOMS[img] && !ROOMS[img].dream); // eerie background sound only inside the house
+    dreamSong(!!ROOMS[img]?.dream);
     sec.classList.add('on'); houseBtn?.classList.add('active');
     const a = adBox.getBoundingClientRect(), w = sec.offsetWidth;
     if (!adBox.classList.contains('on')) { // opened from the taskbar: put it in the middle
@@ -900,7 +901,7 @@
     e.preventDefault();
     if (!doorUnlocked) openSecret('popups/goodbye.webp', "✧ it's time to say goodbye. ✧", true);
   });
-  function hideSecret() { sec.classList.remove('on'); steps.pause(); houseSound(false); houseBtn?.classList.remove('active'); }
+  function hideSecret() { sec.classList.remove('on'); steps.pause(); houseSound(false); dreamSong(false); houseBtn?.classList.remove('active'); }
   document.getElementById('wsecclose').onclick = hideSecret;
   let houseBtn = null;
   function unlockHouse() {
@@ -989,6 +990,24 @@
       if (on ? amb.volume >= AMB_VOL : amb.volume <= 0) { clearInterval(ambFade); if (!on) amb.pause(); }
     }, 100);
   }
+  // the dream world song: loops while you're in the dream (StarAmp pauses, then carries on after)
+  const dreamMusic = new Audio('popups/dream-song.mp3'); dreamMusic.loop = true; dreamMusic.volume = 0;
+  let dreamFade, musicWasOn = false;
+  function dreamSong(on) {
+    clearInterval(dreamFade);
+    if (on && dreamMusic.paused) {
+      musicWasOn = playing; if (playing) audio.pause();
+      dreamMusic.play().catch(() => {});
+    }
+    if (!on && dreamMusic.paused) return;
+    dreamFade = setInterval(() => {
+      dreamMusic.volume = Math.max(0, Math.min(0.5, dreamMusic.volume + (on ? 0.02 : -0.04)));
+      if (on ? dreamMusic.volume >= 0.5 : dreamMusic.volume <= 0) {
+        clearInterval(dreamFade);
+        if (!on) { dreamMusic.pause(); if (musicWasOn) { musicWasOn = false; audio.play(); } }
+      }
+    }, 100);
+  }
   const secMsg = document.getElementById('wsecmsg');
   let walking = false;
   const curRoom = () => ROOMS[Object.keys(ROOMS).find(k => secImg.src.endsWith(k))];
@@ -1005,7 +1024,7 @@
       walking = true; CURS.forEach(c => secImg.classList.remove(c)); secMsg.textContent = '';
       secImg.style.transition = 'opacity 2.5s'; secImg.classList.add('dark'); houseSound(false); // slowly fall asleep
       setTimeout(() => {
-        secImg.src = 'popups/dream.webp';
+        secImg.src = 'popups/dream.webp'; dreamSong(true);
         sec.querySelector('.title > span').textContent = ROOMS['popups/dream.webp'].title;
         setTimeout(() => { secImg.classList.remove('dark'); walking = false; }, 800); // ...and wake up
         setTimeout(() => { secImg.style.transition = ''; }, 3500);
