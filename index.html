@@ -981,6 +981,7 @@
       { x1: 0, y1: 800, x2: 953, y2: 941, go: 'popups/dream.webp', cur: 'backarrow' } ] }          // bottom of the picture = walk back
   };
   const steps = new Audio('popups/footsteps.mp3');
+  const concrete = new Audio('popups/concrete-steps.mp3'); // footsteps in the dream world
   if (localStorage.getItem('house') === 'unlocked') unlockHouse();
   // quiet eerie sound that loops in the background while you're in the house (fades in and out)
   const amb = new Audio('popups/ambience.mp3'); amb.loop = true; amb.volume = 0;
@@ -996,6 +997,7 @@
   // the dream world song: loops while you're in the dream (StarAmp pauses, then carries on after)
   const dreamMusic = new Audio('popups/dream-song.mp3'); dreamMusic.loop = true; dreamMusic.volume = 0;
   let dreamFade, musicWasOn = false;
+  const DREAM_VOL = 0.2; // how loud the dream song is (0 to 1)
   function dreamSong(on) {
     clearInterval(dreamFade);
     if (on && dreamMusic.paused) {
@@ -1004,8 +1006,8 @@
     }
     if (!on && dreamMusic.paused) return;
     dreamFade = setInterval(() => {
-      dreamMusic.volume = Math.max(0, Math.min(0.5, dreamMusic.volume + (on ? 0.02 : -0.04)));
-      if (on ? dreamMusic.volume >= 0.5 : dreamMusic.volume <= 0) {
+      dreamMusic.volume = Math.max(0, Math.min(DREAM_VOL, dreamMusic.volume + (on ? 0.01 : -0.02)));
+      if (on ? dreamMusic.volume >= DREAM_VOL : dreamMusic.volume <= 0) {
         clearInterval(dreamFade);
         if (!on) { dreamMusic.pause(); if (musicWasOn) { musicWasOn = false; audio.play(); } }
       }
@@ -1035,8 +1037,22 @@
       return;
     }
     walking = true; CURS.forEach(c => secImg.classList.remove(c)); secMsg.textContent = '';
-    steps.currentTime = 0; steps.play().catch(() => {});
     secImg.classList.add('dark'); // fade to black while walking
+    if (ROOMS[s.go].dream) { // dream world: short concrete footsteps that fade in and out
+      const LEN = 2.2, start = performance.now();
+      concrete.currentTime = 0; concrete.volume = 0; concrete.play().catch(() => {});
+      const ramp = setInterval(() => {
+        const t = (performance.now() - start) / 1000;
+        concrete.volume = Math.max(0, Math.min(1, t / 0.3, (LEN - t) / 0.6));
+        if (t >= LEN) {
+          clearInterval(ramp); concrete.pause();
+          secImg.src = s.go; sec.querySelector('.title > span').textContent = ROOMS[s.go].title;
+          secImg.classList.remove('dark'); walking = false;
+        }
+      }, 50);
+      return;
+    }
+    steps.currentTime = 0; steps.play().catch(() => {});
     const arrive = () => {
       steps.removeEventListener('timeupdate', half); clearTimeout(t); steps.pause();
       secImg.src = s.go;
